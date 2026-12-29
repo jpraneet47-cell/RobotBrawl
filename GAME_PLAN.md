@@ -153,3 +153,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Player and timer:** Keep current hull health and remaining countdown visible during play.
 - **Level indicator:** Label Training as Level 1 and Challenge as Level 2.
 - **Mission counters:** Display enemies left and score in the HUD; award 100 points once per defeated enemy and update both counters immediately.
+
+## Phase 19: Combat audiovisual effects
+
+- **Laser:** Add a muzzle flash and brief impact sparks to the existing moving laser bolt.
+- **Robot destruction:** Play a short expanding explosion animation and impact sound when an enemy is disabled.
+- **Shield:** Animate activation and blocked-hit rings around the player.
+- **Shockwave:** Pair the expanding shockwave with a brief screen flash and subtle shake.
+- **Combat audio:** Synthesize short laser, dash, impact, explosion, shield, and shockwave sounds after the first gameplay key press, respecting browser audio activation rules.

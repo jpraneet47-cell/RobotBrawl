@@ -105,7 +105,10 @@ const keys = new Set();
 const projectiles = [];
 const enemyProjectiles = [];
 const shockwaves = [];
+const combatEffects = [];
 const scoredEnemies = new Set();
+let audioContext = null;
+let shockwaveScreenShake = 0;
 const player = {
   x: 260,
   y: 300,
@@ -369,6 +372,35 @@ const SHOCKWAVE_DURATION = 0.65;
 const SHOCKWAVE_COOLDOWN = 5;
 const ENEMY_PROJECTILE_SPEED = 240;
 const ENEMY_PROJECTILE_LIFETIME = 3;
+const SHOCKWAVE_SCREEN_SHAKE_DURATION = 0.18;
+const SHOCKWAVE_SCREEN_SHAKE_STRENGTH = 4;
+
+const COMBAT_SOUNDS = {
+  laser: {
+    start: 920, end: 260, duration: 0.12, volume: 0.045, type: "sawtooth"
+  },
+  dash: {
+    start: 180, end: 620, duration: 0.16, volume: 0.04, type: "triangle"
+  },
+  impact: {
+    start: 260, end: 90, duration: 0.1, volume: 0.045, type: "triangle"
+  },
+  explosion: {
+    start: 150, end: 38, duration: 0.32, volume: 0.08, type: "sawtooth"
+  },
+  shield: {
+    start: 420, end: 880, duration: 0.2, volume: 0.05, type: "sine"
+  },
+  shieldBlock: {
+    start: 760, end: 280, duration: 0.13, volume: 0.045, type: "sine"
+  },
+  shockwave: {
+    start: 110, end: 40, duration: 0.32, volume: 0.09, type: "sine"
+  },
+  enemyShot: {
+    start: 340, end: 170, duration: 0.14, volume: 0.03, type: "square"
+  }
+};
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -387,6 +419,66 @@ function resizeCanvas() {
 
 function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
+}
+
+function unlockAudio() {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return;
+  if (!audioContext) audioContext = new AudioContextConstructor();
+  if (audioContext.state === "suspended") audioContext.resume();
+}
+
+function playCombatSound(name) {
+  if (!audioContext) return;
+  const sound = COMBAT_SOUNDS[name];
+  if (!sound) return;
+
+  const startTime = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const volume = audioContext.createGain();
+  oscillator.type = sound.type;
+  oscillator.frequency.setValueAtTime(sound.start, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(
+    sound.end,
+    startTime + sound.duration
+  );
+  volume.gain.setValueAtTime(0.0001, startTime);
+  volume.gain.exponentialRampToValueAtTime(sound.volume, startTime + 0.01);
+  volume.gain.exponentialRampToValueAtTime(
+    0.0001,
+    startTime + sound.duration
+  );
+  oscillator.connect(volume);
+  volume.connect(audioContext.destination);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + sound.duration + 0.01);
+}
+
+function addCombatEffect(type, x, y, angle) {
+  const duration = type === "explosion"
+    ? 0.55
+    : type === "shield"
+      ? 0.4
+      : type === "muzzle"
+        ? 0.12
+        : 0.18;
+  combatEffects.push({
+    type: type,
+    x: x,
+    y: y,
+    angle: angle || 0,
+    elapsed: 0,
+    duration: duration
+  });
+}
+
+function updateCombatEffects(delta) {
+  for (let index = combatEffects.length - 1; index >= 0; index -= 1) {
+    combatEffects[index].elapsed += delta;
+    if (combatEffects[index].elapsed >= combatEffects[index].duration) {
+      combatEffects.splice(index, 1);
+    }
+  }
 }
 
 function completeTrainingTask(taskName) {
@@ -529,6 +621,7 @@ function startDash() {
   player.dashTimer = DASH_DURATION;
   player.dashCooldown = DASH_COOLDOWN;
   completeTrainingTask("dash");
+  playCombatSound("dash");
   status.textContent = "Dash engaged.";
 }
 
@@ -537,6 +630,8 @@ function toggleShield() {
   if (player.shieldTimer > 0) {
     player.shieldTimer = 0;
     player.shieldCooldown = SHIELD_COOLDOWN;
+    addCombatEffect("shield", player.x, player.y);
+    playCombatSound("shield");
     status.textContent = "Shield deactivated — recharging.";
     return;
   }
@@ -546,6 +641,8 @@ function toggleShield() {
   }
 
   player.shieldTimer = SHIELD_DURATION;
+  addCombatEffect("shield", player.x, player.y);
+  playCombatSound("shield");
   completeTrainingTask("shield");
   status.textContent = "Energy shield online.";
 }
@@ -562,7 +659,9 @@ function triggerShockwave() {
     y: player.y,
     elapsed: 0
   });
+  shockwaveScreenShake = SHOCKWAVE_SCREEN_SHAKE_DURATION;
   player.shockwaveCooldown = SHOCKWAVE_COOLDOWN;
+  playCombatSound("shockwave");
   completeTrainingTask("shockwave");
 
   let hits = 0;
@@ -594,6 +693,8 @@ function triggerShockwave() {
 }
 
 function update(delta) {
+  shockwaveScreenShake = Math.max(0, shockwaveScreenShake - delta);
+  updateCombatEffects(delta);
   if (gameState !== "running") {
     updateShockwaves(delta);
     return;
@@ -988,16 +1089,21 @@ function fireEnemyProjectile(enemy) {
     radius: 7,
     lifetime: ENEMY_PROJECTILE_LIFETIME
   });
+  playCombatSound("enemyShot");
 }
 
 function applyPlayerDamage(amount) {
   if (player.health <= 0 || gameState !== "running") return;
   if (player.shieldTimer > 0) {
+    addCombatEffect("shield", player.x, player.y);
+    playCombatSound("shieldBlock");
     status.textContent = "Energy shield blocked incoming damage.";
     return;
   }
 
   player.health = Math.max(0, player.health - amount);
+  addCombatEffect("impact", player.x, player.y);
+  playCombatSound("impact");
   updatePlayerHealth();
   if (player.health === 0) {
     finishLevel(
@@ -1076,6 +1182,13 @@ function fireLaser() {
   const directionX = Math.cos(player.angle);
   const directionY = Math.sin(player.angle);
   const startDistance = PLAYER_RADIUS + 8;
+  addCombatEffect(
+    "muzzle",
+    player.x + directionX * (PLAYER_RADIUS + 1),
+    player.y + directionY * (PLAYER_RADIUS + 1),
+    player.angle
+  );
+  playCombatSound("laser");
   projectiles.push({
     x: player.x + directionX * startDistance,
     y: player.y + directionY * startDistance,
@@ -1131,6 +1244,12 @@ function updateProjectiles(delta) {
     }
 
     if (hitEnemy) {
+      addCombatEffect(
+        "impact",
+        movement.startX + (movement.endX - movement.startX) * firstHitTime,
+        movement.startY + (movement.endY - movement.startY) * firstHitTime
+      );
+      playCombatSound("impact");
       hitEnemy.health = Math.max(0, hitEnemy.health - LASER_DAMAGE);
       updateEnemyHealth(hitEnemy);
       projectiles.splice(index, 1);
@@ -1142,6 +1261,12 @@ function updateProjectiles(delta) {
       continue;
     }
     if (hitObstacle) {
+      addCombatEffect(
+        "impact",
+        movement.startX + (movement.endX - movement.startX) * firstHitTime,
+        movement.startY + (movement.endY - movement.startY) * firstHitTime
+      );
+      playCombatSound("impact");
       projectiles.splice(index, 1);
       continue;
     }
@@ -1297,6 +1422,8 @@ function updateEnemyHealth(enemy) {
   if (enemy.health <= 0 && !scoredEnemies.has(enemy)) {
     scoredEnemies.add(enemy);
     currentScore += SCORE_PER_ENEMY;
+    addCombatEffect("explosion", enemy.x, enemy.y);
+    playCombatSound("explosion");
   }
   updateMissionCounters();
   const row = enemyHealthRows[enemy.type];
@@ -1318,6 +1445,17 @@ function updateDashHud() {
 
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
+  const shakeStrength = shockwaveScreenShake > 0
+    ? SHOCKWAVE_SCREEN_SHAKE_STRENGTH *
+      (shockwaveScreenShake / SHOCKWAVE_SCREEN_SHAKE_DURATION)
+    : 0;
+  context.save();
+  if (shakeStrength > 0) {
+    context.translate(
+      (Math.random() * 2 - 1) * shakeStrength,
+      (Math.random() * 2 - 1) * shakeStrength
+    );
+  }
   drawHazards();
   drawElectricZones();
   drawMovingObstacles();
@@ -1386,8 +1524,13 @@ function draw() {
     context.stroke();
     context.restore();
   }
+  drawCombatEffects();
 
-  if (!playerSprite.complete || playerSprite.naturalWidth === 0) return;
+  if (!playerSprite.complete || playerSprite.naturalWidth === 0) {
+    drawShockwaveScreenEffect();
+    context.restore();
+    return;
+  }
 
   const bob = player.moving ? Math.sin(elapsed * 22) * 2 : Math.sin(elapsed * 3) * 0.6;
   context.save();
@@ -1442,6 +1585,92 @@ function draw() {
   context.shadowColor = "rgba(53, 216, 244, 0.36)";
   context.shadowBlur = 12;
   context.drawImage(playerSprite, -32, -32, 64, 64);
+  context.restore();
+  drawShockwaveScreenEffect();
+  context.restore();
+}
+
+function drawCombatEffects() {
+  for (const effect of combatEffects) {
+    const progress = effect.elapsed / effect.duration;
+    const fade = 1 - progress;
+    context.save();
+    context.translate(effect.x, effect.y);
+    context.globalAlpha = fade;
+
+    if (effect.type === "muzzle") {
+      context.rotate(effect.angle);
+      context.fillStyle = "#fff3bd";
+      context.shadowColor = "#65eaff";
+      context.shadowBlur = 18;
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.lineTo(-4, -5);
+      context.lineTo(15, 0);
+      context.lineTo(-4, 5);
+      context.closePath();
+      context.fill();
+    } else if (effect.type === "shield") {
+      const radius = 30 + progress * 24;
+      context.fillStyle = "rgba(74, 222, 255, " + (fade * 0.1) + ")";
+      context.strokeStyle = "#9af5ff";
+      context.lineWidth = 4 * fade + 1;
+      context.shadowColor = "#4ce4fb";
+      context.shadowBlur = 18;
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    } else {
+      const isExplosion = effect.type === "explosion";
+      const radius = isExplosion ? 9 + progress * 32 : 4 + progress * 13;
+      const color = isExplosion ? "#ff9d59" : "#b1faff";
+      context.strokeStyle = color;
+      context.lineWidth = isExplosion ? 5 * fade + 1 : 2 * fade + 1;
+      context.shadowColor = color;
+      context.shadowBlur = isExplosion ? 24 : 12;
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.stroke();
+      for (let ray = 0; ray < 8; ray += 1) {
+        const angle = ray * Math.PI / 4 + progress * 0.2;
+        const innerRadius = radius * 0.55;
+        const outerRadius = radius * (ray % 2 === 0 ? 1.3 : 1);
+        context.beginPath();
+        context.moveTo(
+          Math.cos(angle) * innerRadius,
+          Math.sin(angle) * innerRadius
+        );
+        context.lineTo(
+          Math.cos(angle) * outerRadius,
+          Math.sin(angle) * outerRadius
+        );
+        context.stroke();
+      }
+      if (isExplosion) {
+        context.fillStyle = "#ffe6a3";
+        context.beginPath();
+        context.arc(0, 0, radius * 0.32 * fade, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    context.restore();
+  }
+}
+
+function drawShockwaveScreenEffect() {
+  if (shockwaveScreenShake <= 0) return;
+  const intensity = shockwaveScreenShake / SHOCKWAVE_SCREEN_SHAKE_DURATION;
+  context.save();
+  context.globalAlpha = intensity * 0.075;
+  context.fillStyle = "#8ef5ff";
+  context.fillRect(
+    WALLS.left,
+    WALLS.top,
+    WALLS.right - WALLS.left,
+    WALLS.bottom - WALLS.top
+  );
   context.restore();
 }
 
@@ -1611,6 +1840,7 @@ window.addEventListener("keydown", function (event) {
   if (!gameKeys.has(key)) return;
   event.preventDefault();
   if (gameState !== "running") return;
+  unlockAudio();
   if (keys.size === 0) {
     status.textContent = key === "Space" ? "Laser systems active." :
       key === "Shift" ? "Dash systems active." : "Movement systems active.";
