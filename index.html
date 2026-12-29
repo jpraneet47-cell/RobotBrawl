@@ -27,7 +27,13 @@
             <p class="eyebrow">Low-hazard training sector</p>
             <h2>TRAINING SIMULATION</h2>
           </div>
-          <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
+          <div class="arena-meta">
+            <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
+            <div class="timer-readout" role="timer" aria-label="Time remaining">
+              <span>TIME LEFT</span>
+              <strong id="timer-value">2:00</strong>
+            </div>
+          </div>
         </div>
 
         <div class="arena-frame" id="arena">
@@ -91,15 +97,15 @@
           <span class="telemetry-label">ENEMY UNITS</span>
           <div class="enemy-health-list">
             <div class="enemy-health-row scout-row">
-              <div class="enemy-health-label"><span>SCOUT <small>65 U/S</small></span><b id="scout-health-value">65 / 65</b></div>
+              <div class="enemy-health-label"><span>SCOUT <small id="scout-deployment-state">ACTIVE</small></span><b id="scout-health-value">65 / 65</b></div>
               <div class="health-track" id="scout-health-bar" role="progressbar" aria-label="Scout health" aria-valuemin="0" aria-valuemax="65" aria-valuenow="65"><span id="scout-health-fill"></span></div>
             </div>
             <div class="enemy-health-row tank-row">
-              <div class="enemy-health-label"><span>TANK <small>20 U/S</small></span><b id="tank-health-value">180 / 180</b></div>
+              <div class="enemy-health-label"><span>TANK <small id="tank-deployment-state">INBOUND 0:20</small></span><b id="tank-health-value">180 / 180</b></div>
               <div class="health-track" id="tank-health-bar" role="progressbar" aria-label="Tank health" aria-valuemin="0" aria-valuemax="180" aria-valuenow="180"><span id="tank-health-fill"></span></div>
             </div>
             <div class="enemy-health-row blaster-row">
-              <div class="enemy-health-label"><span>BLASTER <small>40 U/S</small></span><b id="blaster-health-value">110 / 110</b></div>
+              <div class="enemy-health-label"><span>BLASTER <small id="blaster-deployment-state">INBOUND 0:40</small></span><b id="blaster-health-value">110 / 110</b></div>
               <div class="health-track" id="blaster-health-bar" role="progressbar" aria-label="Blaster health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="110"><span id="blaster-health-fill"></span></div>
             </div>
           </div>
@@ -107,6 +113,12 @@
         <div class="telemetry-card">
           <span class="telemetry-label">MOVE / DASH SPEED</span>
           <strong>220 <small>UNITS / SEC</small></strong>
+          <div class="laser-readout">
+            <span id="laser-status">SPACE READY</span>
+            <div class="laser-track" id="laser-bar" role="progressbar" aria-label="Laser fire cooldown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="laser-fill"></span>
+            </div>
+          </div>
           <div class="dash-readout">
             <span id="dash-status">SHIFT READY</span>
             <div class="dash-track" id="dash-bar" role="progressbar" aria-label="Dash cooldown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">

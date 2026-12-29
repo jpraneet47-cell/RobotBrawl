@@ -137,6 +137,41 @@ h1 span {
   color: #4ccde3;
 }
 
+.arena-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.timer-readout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid #244554;
+  background: rgb(9 26 37 / 82%);
+}
+
+.timer-readout span {
+  color: #6f899b;
+  font: 500 8px "DM Mono", monospace;
+  letter-spacing: 0.6px;
+}
+
+.timer-readout strong {
+  color: #a7eff5;
+  font: 700 14px "DM Mono", monospace;
+  letter-spacing: 0.5px;
+}
+
+.timer-readout.urgent {
+  border-color: #74433c;
+}
+
+.timer-readout.urgent strong {
+  color: #ff9b7c;
+}
+
 .arena-frame {
   position: relative;
   overflow: hidden;
@@ -375,6 +410,7 @@ h1 span {
   background: linear-gradient(90deg, #b274e8, #e2c4ff);
 }
 
+.laser-readout,
 .dash-readout,
 .shield-readout,
 .shockwave-readout {
@@ -384,6 +420,7 @@ h1 span {
   margin-top: 9px;
 }
 
+.laser-readout > span,
 .dash-readout > span,
 .shield-readout > span,
 .shockwave-readout > span {
@@ -393,6 +430,11 @@ h1 span {
   letter-spacing: 0.4px;
 }
 
+.laser-readout > span {
+  color: #7ddded;
+}
+
+.laser-track,
 .dash-track,
 .shield-track,
 .shockwave-track {
@@ -402,6 +444,7 @@ h1 span {
   background: #253441;
 }
 
+.laser-track span,
 .dash-track span,
 .shield-track span,
 .shockwave-track span {
@@ -556,6 +599,23 @@ kbd {
   .sector-tag,
   .coord-readout {
     font-size: 8px;
+  }
+
+  .arena-meta {
+    gap: 7px;
+  }
+
+  .timer-readout {
+    gap: 4px;
+    padding: 5px 6px;
+  }
+
+  .timer-readout span {
+    font-size: 6px;
+  }
+
+  .timer-readout strong {
+    font-size: 11px;
   }
 
   .telemetry {

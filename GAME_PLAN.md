@@ -110,3 +110,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Lower threat:** Scout, Tank, and Blaster movement and attacks are slowed and deal less damage, leaving time to learn and practice.
 - **Training objective:** Disable all three enemy robots; a live counter tracks progress and announces completion.
 - **Practice controls:** Move with WASD or arrows, fire with Space, dash with Shift, activate the shield with Q, and release a shockwave with E.
+
+## Phase 13: Timed level and gradual deployment
+
+- **Level timer:** A 120-second countdown is displayed above the arena. The player starts with 100 HP; the level fails if health reaches zero or time expires.
+- **Enemy deployment:** The Scout deploys at the start, the Tank at 20 seconds, and the Blaster at 40 seconds. Inbound and active states appear in the enemy HUD.
+- **Ability cooldowns:** The HUD shows recharge status for the laser, dash, shield, and shockwave.
+- **Level completion:** The level completes only after all three deployed enemies are defeated.

@@ -39,7 +39,16 @@ const shieldBar = document.getElementById("shield-bar");
 const shockwaveStatus = document.getElementById("shockwave-status");
 const shockwaveFill = document.getElementById("shockwave-fill");
 const shockwaveBar = document.getElementById("shockwave-bar");
+const laserStatus = document.getElementById("laser-status");
+const laserFill = document.getElementById("laser-fill");
+const laserBar = document.getElementById("laser-bar");
+const timerValue = document.getElementById("timer-value");
 const trainingObjective = document.getElementById("training-objective");
+const enemyDeploymentStates = {
+  scout: document.getElementById("scout-deployment-state"),
+  tank: document.getElementById("tank-deployment-state"),
+  blaster: document.getElementById("blaster-deployment-state")
+};
 const trainingTasks = {
   move: document.querySelector('[data-training-task="move"]'),
   laser: document.querySelector('[data-training-task="laser"]'),
@@ -96,6 +105,8 @@ const enemies = [
     radius: 22,
     health: 65,
     maxHealth: 65,
+    spawned: true,
+    spawnAt: 0,
     speed: 65,
     behavior: "melee",
     meleeRange: PLAYER_RADIUS + 22 + 8,
@@ -112,6 +123,8 @@ const enemies = [
     radius: 34,
     health: 180,
     maxHealth: 180,
+    spawned: false,
+    spawnAt: 20,
     speed: 20,
     behavior: "melee",
     meleeRange: PLAYER_RADIUS + 34 + 10,
@@ -128,6 +141,8 @@ const enemies = [
     radius: 27,
     health: 110,
     maxHealth: 110,
+    spawned: false,
+    spawnAt: 40,
     speed: 40,
     behavior: "ranged",
     attackRange: 560,
@@ -145,6 +160,8 @@ const enemies = [
 let lastFrame = 0;
 let elapsed = 0;
 let lastLaserShot = -Infinity;
+let timeRemaining = 120;
+let gameState = "running";
 
 const LASER_SPEED = 620;
 const LASER_DAMAGE = 25;
@@ -190,14 +207,74 @@ function completeTrainingTask(taskName) {
 
 function updateTrainingObjective() {
   const disabledCount = enemies.filter(function (enemy) {
-    return enemy.health <= 0;
+    return enemy.spawned && enemy.health <= 0;
   }).length;
-  const objectiveComplete = disabledCount === enemies.length;
+  const objectiveComplete = enemies.every(function (enemy) {
+    return enemy.spawned && enemy.health <= 0;
+  });
   trainingObjective.textContent = objectiveComplete
-    ? "TRAINING COMPLETE · " + disabledCount + " / " + enemies.length + " ROBOTS"
+    ? "LEVEL COMPLETE · " + disabledCount + " / " + enemies.length + " ROBOTS"
     : "MISSION: DISABLE ALL " + enemies.length + " ROBOTS · " +
       disabledCount + " / " + enemies.length;
   trainingObjective.classList.toggle("complete", objectiveComplete);
+  if (objectiveComplete && gameState === "running") {
+    finishLevel("complete", "Level complete — all three robots disabled.");
+  }
+}
+
+function finishLevel(result, message) {
+  gameState = result;
+  keys.clear();
+  player.moving = false;
+  player.dashTimer = 0;
+  projectiles.length = 0;
+  enemyProjectiles.length = 0;
+  status.textContent = message;
+}
+
+function formatTime(seconds) {
+  const wholeSeconds = Math.ceil(seconds);
+  return Math.floor(wholeSeconds / 60) + ":" +
+    String(wholeSeconds % 60).padStart(2, "0");
+}
+
+function updateTimerHud() {
+  timerValue.textContent = formatTime(timeRemaining);
+  timerValue.parentElement.classList.toggle("urgent", timeRemaining <= 30);
+}
+
+function updateLaserHud() {
+  const cooldownRemaining = Math.max(
+    0,
+    LASER_COOLDOWN - (elapsed - lastLaserShot)
+  );
+  const progress = 1 - cooldownRemaining / LASER_COOLDOWN;
+  laserFill.style.width = clamp(progress * 100, 0, 100) + "%";
+  laserBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+  laserStatus.textContent = cooldownRemaining === 0
+    ? "SPACE READY"
+    : "RECHARGING " + cooldownRemaining.toFixed(1) + "S";
+}
+
+function updateDeploymentHud() {
+  for (const enemy of enemies) {
+    const deploymentState = enemyDeploymentStates[enemy.type];
+    deploymentState.textContent = !enemy.spawned
+      ? "INBOUND " + formatTime(enemy.spawnAt - elapsed)
+      : enemy.health > 0
+        ? "ACTIVE"
+        : "DISABLED";
+  }
+}
+
+function deployScheduledEnemies() {
+  for (const enemy of enemies) {
+    if (enemy.spawned || elapsed < enemy.spawnAt) continue;
+    enemy.spawned = true;
+    updateEnemyHealth(enemy);
+    status.textContent = enemy.name + " robot deployed.";
+  }
+  updateDeploymentHud();
 }
 
 function getActiveMovementKey() {
@@ -284,6 +361,7 @@ function triggerShockwave() {
       enemy.y - player.y
     );
     if (
+      enemy.spawned &&
       enemy.health > 0 &&
       distanceToEnemy <= SHOCKWAVE_RANGE + enemy.radius
     ) {
@@ -293,17 +371,31 @@ function triggerShockwave() {
     }
   }
   const activeEnemies = enemies.filter(function (enemy) {
-    return enemy.health > 0;
+    return enemy.spawned && enemy.health > 0;
   }).length;
-  status.textContent = hits > 0
-    ? "Shockwave hit " + hits + (hits === 1 ? " enemy." : " enemies.") +
-      (activeEnemies === 0 ? " Training complete." : "")
-    : activeEnemies > 0
-      ? "Shockwave missed — enemies out of range."
-      : "Shockwave deployed — no active targets.";
+  status.textContent = gameState === "complete"
+    ? "Level complete — all three robots disabled."
+    : hits > 0
+      ? "Shockwave hit " + hits + (hits === 1 ? " enemy." : " enemies.")
+      : activeEnemies > 0
+        ? "Shockwave missed — enemies out of range."
+        : "Shockwave deployed — no active targets.";
 }
 
 function update(delta) {
+  if (gameState !== "running") {
+    updateShockwaves(delta);
+    return;
+  }
+  timeRemaining = Math.max(0, timeRemaining - delta);
+  updateTimerHud();
+  updateLaserHud();
+  if (timeRemaining === 0) {
+    finishLevel("failed", "Time expired — training level failed.");
+    return;
+  }
+  deployScheduledEnemies();
+
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
   if (activeKey !== undefined) completeTrainingTask("move");
@@ -341,19 +433,21 @@ function update(delta) {
   updateEnemies(delta);
   resolveRobotCollisions();
   updateEnemyAttacks();
+  if (gameState !== "running") return;
 
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
     fireLaser();
   }
 
   updateProjectiles(delta);
+  if (gameState !== "running") return;
   updateEnemyProjectiles(delta);
   updateShockwaves(delta);
 }
 
 function updateEnemies(delta) {
   for (const enemy of enemies) {
-    if (enemy.health <= 0) continue;
+    if (!enemy.spawned || enemy.health <= 0) continue;
 
     enemy.attackCooldown = Math.max(0, enemy.attackCooldown - delta);
     const dx = player.x - enemy.x;
@@ -410,7 +504,7 @@ function moveEnemy(enemy, directionX, directionY, delta) {
 
 function resolveRobotCollisions() {
   const activeEnemies = enemies.filter(function (enemy) {
-    return enemy.health > 0;
+    return enemy.spawned && enemy.health > 0;
   });
 
   for (let pass = 0; pass < 48; pass += 1) {
@@ -508,7 +602,7 @@ function moveRobot(robot, radius, directionX, directionY, distance) {
 
 function updateEnemyAttacks() {
   for (const enemy of enemies) {
-    if (enemy.health <= 0 || enemy.attackCooldown > 0) continue;
+    if (!enemy.spawned || enemy.health <= 0 || enemy.attackCooldown > 0) continue;
 
     const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
     if (enemy.behavior === "melee" && distance <= enemy.meleeRange) {
@@ -543,7 +637,7 @@ function fireEnemyProjectile(enemy) {
 }
 
 function applyPlayerDamage(amount) {
-  if (player.health <= 0) return;
+  if (player.health <= 0 || gameState !== "running") return;
   if (player.shieldTimer > 0) {
     status.textContent = "Energy shield blocked incoming damage.";
     return;
@@ -551,9 +645,11 @@ function applyPlayerDamage(amount) {
 
   player.health = Math.max(0, player.health - amount);
   updatePlayerHealth();
-  status.textContent = player.health === 0
-    ? "Player unit disabled."
-    : "Player hit — " + player.health + " hull remaining.";
+  if (player.health === 0) {
+    finishLevel("failed", "Player unit disabled — training level failed.");
+  } else {
+    status.textContent = "Player hit — " + player.health + " hull remaining.";
+  }
 }
 
 function updatePlayerHealth() {
@@ -610,7 +706,9 @@ function updateShockwaves(delta) {
 }
 
 function fireLaser() {
-  if (!enemies.some(function (enemy) { return enemy.health > 0; })) return;
+  if (!enemies.some(function (enemy) {
+    return enemy.spawned && enemy.health > 0;
+  })) return;
 
   const directionX = Math.cos(player.angle);
   const directionY = Math.sin(player.angle);
@@ -637,7 +735,7 @@ function updateProjectiles(delta) {
     let hitEnemy = null;
     let firstHitTime = Infinity;
     for (const enemy of enemies) {
-      if (enemy.health <= 0) continue;
+      if (!enemy.spawned || enemy.health <= 0) continue;
       const hitTime = segmentCircleHit(
         movement.startX,
         movement.startY,
@@ -658,8 +756,8 @@ function updateProjectiles(delta) {
       updateEnemyHealth(hitEnemy);
       projectiles.splice(index, 1);
       status.textContent = hitEnemy.health === 0
-        ? enemies.every(function (enemy) { return enemy.health <= 0; })
-          ? "Training complete — all three robots disabled."
+        ? gameState === "complete"
+          ? "Level complete — all three robots disabled."
           : hitEnemy.name + " disabled."
         : hitEnemy.name + " hit — " + hitEnemy.health + " hull remaining.";
       continue;
@@ -766,6 +864,7 @@ function updateEnemyHealth(enemy) {
   row.text.textContent = enemy.health + " / " + enemy.maxHealth;
   row.fill.style.width = (enemy.health / enemy.maxHealth) * 100 + "%";
   row.bar.setAttribute("aria-valuenow", String(enemy.health));
+  updateDeploymentHud();
   updateTrainingObjective();
 }
 
@@ -781,6 +880,7 @@ function updateDashHud() {
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
   for (const enemy of enemies) {
+    if (!enemy.spawned) continue;
     if (!enemy.sprite.complete || enemy.sprite.naturalWidth === 0) continue;
 
     const size = enemy.radius * 2.4;
@@ -938,6 +1038,7 @@ window.addEventListener("keydown", function (event) {
   const key = getInputKey(event);
   if (!gameKeys.has(key)) return;
   event.preventDefault();
+  if (gameState !== "running") return;
   if (keys.size === 0) {
     status.textContent = key === "Space" ? "Laser systems active." :
       key === "Shift" ? "Dash systems active." : "Movement systems active.";
@@ -953,7 +1054,7 @@ window.addEventListener("keyup", function (event) {
   keys.delete(key);
   if (
     keys.size === 0 &&
-    enemies.some(function (enemy) { return enemy.health > 0; }) &&
+    gameState === "running" &&
     player.health > 0
   ) {
     status.textContent = player.shieldTimer > 0
@@ -965,7 +1066,7 @@ window.addEventListener("keyup", function (event) {
 window.addEventListener("blur", function () {
   keys.clear();
   if (
-    enemies.some(function (enemy) { return enemy.health > 0; }) &&
+    gameState === "running" &&
     player.health > 0
   ) {
     status.textContent = player.shieldTimer > 0
@@ -983,5 +1084,8 @@ for (const enemy of enemies) {
 }
 updateShieldHud();
 updateShockwaveHud();
+updateLaserHud();
+updateTimerHud();
+updateDeploymentHud();
 resizeCanvas();
 window.requestAnimationFrame(frame);
