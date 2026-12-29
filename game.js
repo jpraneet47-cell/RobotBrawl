@@ -61,6 +61,7 @@ function loadEnemySprite(type) {
 
 const keys = new Set();
 const projectiles = [];
+const enemyProjectiles = [];
 const shockwaves = [];
 const player = {
   x: 260,
@@ -76,7 +77,6 @@ const player = {
   dashCooldown: 0,
   shieldTimer: 0,
   shieldCooldown: 0,
-  contactDamageTimer: 0,
   shockwaveCooldown: 0
 };
 const enemies = [
@@ -89,9 +89,11 @@ const enemies = [
     health: 65,
     maxHealth: 65,
     speed: 120,
-    direction: 1,
-    patrolMin: 550,
-    patrolMax: 850,
+    behavior: "melee",
+    meleeRange: PLAYER_RADIUS + 22 + 8,
+    attackDamage: 7,
+    attackInterval: 0.85,
+    attackCooldown: 0.5,
     sprite: loadEnemySprite("scout")
   },
   {
@@ -103,9 +105,11 @@ const enemies = [
     health: 180,
     maxHealth: 180,
     speed: 35,
-    direction: -1,
-    patrolMin: 600,
-    patrolMax: 850,
+    behavior: "melee",
+    meleeRange: PLAYER_RADIUS + 34 + 10,
+    attackDamage: 20,
+    attackInterval: 1.7,
+    attackCooldown: 1.1,
     sprite: loadEnemySprite("tank")
   },
   {
@@ -117,9 +121,15 @@ const enemies = [
     health: 110,
     maxHealth: 110,
     speed: 75,
-    direction: 1,
-    patrolMin: 550,
-    patrolMax: 850,
+    behavior: "ranged",
+    attackRange: 560,
+    preferredMinRange: 230,
+    preferredMaxRange: 350,
+    attackDamage: 10,
+    attackInterval: 1.8,
+    attackCooldown: 1.3,
+    strafeDirection: 1,
+    strafeTimer: 1.7,
     sprite: loadEnemySprite("blaster")
   }
 ];
@@ -137,12 +147,12 @@ const DASH_DURATION = 0.18;
 const DASH_COOLDOWN = 1.2;
 const SHIELD_DURATION = 3;
 const SHIELD_COOLDOWN = 6;
-const CONTACT_DAMAGE = 12;
-const CONTACT_DAMAGE_INTERVAL = 0.75;
 const SHOCKWAVE_DAMAGE = 40;
 const SHOCKWAVE_RANGE = 190;
 const SHOCKWAVE_DURATION = 0.65;
 const SHOCKWAVE_COOLDOWN = 5;
+const ENEMY_PROJECTILE_SPEED = 300;
+const ENEMY_PROJECTILE_LIFETIME = 3;
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -264,7 +274,6 @@ function triggerShockwave() {
 }
 
 function update(delta) {
-  updateEnemies(delta);
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
   const isDashing = player.dashTimer > 0;
@@ -291,15 +300,6 @@ function update(delta) {
     );
   }
 
-  const touchingEnemy = resolveEnemyCollisions();
-  if (player.contactDamageTimer > 0) {
-    player.contactDamageTimer = Math.max(0, player.contactDamageTimer - delta);
-  }
-  if (touchingEnemy && player.contactDamageTimer === 0) {
-    player.contactDamageTimer = CONTACT_DAMAGE_INTERVAL;
-    applyPlayerDamage(CONTACT_DAMAGE);
-  }
-
   player.dashTimer = Math.max(0, player.dashTimer - delta);
   player.dashCooldown = Math.max(0, player.dashCooldown - delta);
   updateDashHud();
@@ -307,11 +307,17 @@ function update(delta) {
   player.shockwaveCooldown = Math.max(0, player.shockwaveCooldown - delta);
   updateShockwaveHud();
 
+  updateEnemies(delta);
+  resolveEnemySeparation();
+  resolveEnemyCollisions();
+  updateEnemyAttacks();
+
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
     fireLaser();
   }
 
   updateProjectiles(delta);
+  updateEnemyProjectiles(delta);
   updateShockwaves(delta);
 }
 
@@ -319,26 +325,60 @@ function updateEnemies(delta) {
   for (const enemy of enemies) {
     if (enemy.health <= 0) continue;
 
-    enemy.x += enemy.direction * enemy.speed * delta;
-    const minimumX = Math.max(enemy.patrolMin, WALLS.left + enemy.radius);
-    const maximumX = Math.min(enemy.patrolMax, WALLS.right - enemy.radius);
-    if (enemy.x <= minimumX) {
-      enemy.x = minimumX;
-      enemy.direction = 1;
-    } else if (enemy.x >= maximumX) {
-      enemy.x = maximumX;
-      enemy.direction = -1;
+    enemy.attackCooldown = Math.max(0, enemy.attackCooldown - delta);
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const distance = Math.max(Math.hypot(dx, dy), 1);
+    let directionX = 0;
+    let directionY = 0;
+
+    if (enemy.behavior === "melee") {
+      if (distance > enemy.meleeRange) {
+        directionX = dx / distance;
+        directionY = dy / distance;
+      }
+    } else {
+      enemy.strafeTimer -= delta;
+      if (enemy.strafeTimer <= 0) {
+        enemy.strafeDirection *= -1;
+        enemy.strafeTimer = 2.2;
+      }
+
+      if (distance > enemy.preferredMaxRange) {
+        directionX = dx / distance;
+        directionY = dy / distance;
+      } else if (distance < enemy.preferredMinRange) {
+        directionX = -dx / distance;
+        directionY = -dy / distance;
+      } else {
+        directionX = (-dy / distance) * enemy.strafeDirection;
+        directionY = (dx / distance) * enemy.strafeDirection;
+      }
     }
-    enemy.y = clamp(
-      enemy.y,
-      WALLS.top + enemy.radius,
-      WALLS.bottom - enemy.radius
-    );
+
+    moveEnemy(enemy, directionX, directionY, delta);
   }
 }
 
+function moveEnemy(enemy, directionX, directionY, delta) {
+  const magnitude = Math.hypot(directionX, directionY);
+  if (magnitude === 0) return;
+
+  enemy.x += (directionX / magnitude) * enemy.speed * delta;
+  enemy.y += (directionY / magnitude) * enemy.speed * delta;
+  enemy.x = clamp(
+    enemy.x,
+    WALLS.left + enemy.radius,
+    WALLS.right - enemy.radius
+  );
+  enemy.y = clamp(
+    enemy.y,
+    WALLS.top + enemy.radius,
+    WALLS.bottom - enemy.radius
+  );
+}
+
 function resolveEnemyCollisions() {
-  let touchingEnemy = false;
   for (const enemy of enemies) {
     if (enemy.health <= 0) continue;
 
@@ -360,12 +400,88 @@ function resolveEnemyCollisions() {
       WALLS.top + PLAYER_RADIUS,
       WALLS.bottom - PLAYER_RADIUS
     );
-    touchingEnemy = true;
   }
-  return touchingEnemy;
+}
+
+function resolveEnemySeparation() {
+  for (let firstIndex = 0; firstIndex < enemies.length; firstIndex += 1) {
+    const first = enemies[firstIndex];
+    if (first.health <= 0) continue;
+    for (let secondIndex = firstIndex + 1; secondIndex < enemies.length; secondIndex += 1) {
+      const second = enemies[secondIndex];
+      if (second.health <= 0) continue;
+
+      const dx = second.x - first.x;
+      const dy = second.y - first.y;
+      const distance = Math.hypot(dx, dy);
+      const minimumDistance = first.radius + second.radius;
+      if (distance >= minimumDistance) continue;
+
+      const directionX = distance === 0 ? 1 : dx / distance;
+      const directionY = distance === 0 ? 0 : dy / distance;
+      const overlap = (minimumDistance - distance) / 2;
+      first.x = clamp(
+        first.x - directionX * overlap,
+        WALLS.left + first.radius,
+        WALLS.right - first.radius
+      );
+      first.y = clamp(
+        first.y - directionY * overlap,
+        WALLS.top + first.radius,
+        WALLS.bottom - first.radius
+      );
+      second.x = clamp(
+        second.x + directionX * overlap,
+        WALLS.left + second.radius,
+        WALLS.right - second.radius
+      );
+      second.y = clamp(
+        second.y + directionY * overlap,
+        WALLS.top + second.radius,
+        WALLS.bottom - second.radius
+      );
+    }
+  }
+}
+
+function updateEnemyAttacks() {
+  for (const enemy of enemies) {
+    if (enemy.health <= 0 || enemy.attackCooldown > 0) continue;
+
+    const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+    if (enemy.behavior === "melee" && distance <= enemy.meleeRange) {
+      applyPlayerDamage(enemy.attackDamage);
+      enemy.attackCooldown = enemy.attackInterval;
+      continue;
+    }
+    if (
+      enemy.behavior === "ranged" &&
+      distance <= enemy.attackRange
+    ) {
+      fireEnemyProjectile(enemy);
+      enemy.attackCooldown = enemy.attackInterval;
+    }
+  }
+}
+
+function fireEnemyProjectile(enemy) {
+  const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+  const directionX = Math.cos(angle);
+  const directionY = Math.sin(angle);
+  const startDistance = enemy.radius + 6;
+  enemyProjectiles.push({
+    x: enemy.x + directionX * startDistance,
+    y: enemy.y + directionY * startDistance,
+    velocityX: directionX * ENEMY_PROJECTILE_SPEED,
+    velocityY: directionY * ENEMY_PROJECTILE_SPEED,
+    damage: enemy.attackDamage,
+    radius: 7,
+    lifetime: ENEMY_PROJECTILE_LIFETIME
+  });
 }
 
 function applyPlayerDamage(amount) {
+  if (player.health <= 0) return;
   if (player.shieldTimer > 0) {
     status.textContent = "Energy shield blocked incoming damage.";
     return;
@@ -483,6 +599,34 @@ function updateProjectiles(delta) {
   }
 }
 
+function updateEnemyProjectiles(delta) {
+  for (let index = enemyProjectiles.length - 1; index >= 0; index -= 1) {
+    const projectile = enemyProjectiles[index];
+    projectile.x += projectile.velocityX * delta;
+    projectile.y += projectile.velocityY * delta;
+    projectile.lifetime -= delta;
+
+    if (
+      Math.hypot(projectile.x - player.x, projectile.y - player.y) <=
+      PLAYER_RADIUS + projectile.radius
+    ) {
+      applyPlayerDamage(projectile.damage);
+      enemyProjectiles.splice(index, 1);
+      continue;
+    }
+
+    if (
+      projectile.lifetime <= 0 ||
+      projectile.x < WALLS.left ||
+      projectile.x > WALLS.right ||
+      projectile.y < WALLS.top ||
+      projectile.y > WALLS.bottom
+    ) {
+      enemyProjectiles.splice(index, 1);
+    }
+  }
+}
+
 function updateEnemyHealth(enemy) {
   const row = enemyHealthRows[enemy.type];
   row.text.textContent = enemy.health + " / " + enemy.maxHealth;
@@ -530,6 +674,19 @@ function draw() {
     context.fillRect(-10, -2.5, 20, 5);
     context.fillStyle = "#43d8f3";
     context.fillRect(-10, -1, 20, 2);
+    context.restore();
+  }
+
+  for (const projectile of enemyProjectiles) {
+    context.save();
+    context.translate(projectile.x, projectile.y);
+    context.rotate(Math.atan2(projectile.velocityY, projectile.velocityX));
+    context.shadowColor = "#ff886e";
+    context.shadowBlur = 12;
+    context.fillStyle = "#fff0d6";
+    context.fillRect(-9, -3, 18, 6);
+    context.fillStyle = "#ff986e";
+    context.fillRect(-9, -1, 18, 2);
     context.restore();
   }
 

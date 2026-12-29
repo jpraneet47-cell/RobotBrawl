@@ -73,7 +73,7 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Protection:** While active, the shield blocks contact damage from the enemy. Enemy contact is separated by the robot collision radii, so the units cannot overlap.
 - **Duration and cooldown:** The shield lasts up to three seconds. Deactivating it starts a six-second cooldown, shown in the ability HUD.
 - **Visual feedback:** A pulsing energy field surrounds the player while protection is active; the HUD distinguishes active time, cooldown, and ready state.
-- **Damage source:** Living enemies deal 12 contact damage every 0.75 seconds while touching the player. This provides a testable damage source until enemy attack behavior is added in a later phase.
+- **Damage source:** Enemy attacks can damage the player; the Q shield blocks those hits while active.
 
 ## Phase 8: Circular energy attack
 
@@ -84,8 +84,15 @@ This phase establishes the game's premise and high-level design. Controls, speci
 
 ## Phase 9: Enemy robot types
 
-- **Scout bot:** The compact green [scout sprite](./assets/scout-bot.svg) has 65 health and a patrol speed of 120 units per second.
-- **Tank bot:** The broad, armored [tank sprite](./assets/tank-bot.svg) has 180 health and a patrol speed of 35 units per second.
-- **Blaster bot:** The purple [blaster sprite](./assets/blaster-bot.svg) has 110 health and a patrol speed of 75 units per second.
-- **Movement and boundaries:** Each living bot patrols horizontally in its own lane, reverses at its patrol endpoints, and is clamped inside the arena walls. The player also collides with living enemies and cannot pass through them. These are lane patrols; chase and attack AI can be added in a later phase.
+- **Scout bot:** The compact green [scout sprite](./assets/scout-bot.svg) has 65 health and a movement speed of 120 units per second.
+- **Tank bot:** The broad, armored [tank sprite](./assets/tank-bot.svg) has 180 health and a movement speed of 35 units per second.
+- **Blaster bot:** The purple [blaster sprite](./assets/blaster-bot.svg) has 110 health and a movement speed of 75 units per second.
+- **Movement and boundaries:** Each bot's speed is distinct, and enemy bodies are kept within the arena and separated from one another. Player/enemy collision is also resolved.
 - **Combat integration:** Lasers and shockwaves can damage any living enemy; the HUD shows each unit's separate health.
+
+## Phase 10: Enemy pursuit and attacks
+
+- **Scout:** Pursues the player at 120 units per second and delivers a quick 7-damage melee hit every 0.85 seconds at close range.
+- **Tank:** Advances at 35 units per second and uses a heavy 20-damage melee attack every 1.7 seconds at close range.
+- **Blaster:** Keeps a preferred distance, strafes around the player, and fires aimed projectiles that deal 10 damage every 1.8 seconds.
+- **Collision and damage:** Enemy bodies cannot overlap the player or each other; movement remains clamped to arena bounds. Melee strikes and blaster projectiles reduce player health, while an active shield blocks their damage.
