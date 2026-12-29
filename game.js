@@ -16,6 +16,9 @@ const healthBar = document.querySelector('[role="progressbar"]');
 const enemyHealthText = document.getElementById("enemy-health-value");
 const enemyHealthFill = document.getElementById("enemy-health-fill");
 const enemyHealthBar = document.getElementById("enemy-health-bar");
+const dashStatus = document.getElementById("dash-status");
+const dashFill = document.getElementById("dash-fill");
+const dashBar = document.getElementById("dash-bar");
 
 if (!context) {
   throw new Error("Robot Brawl needs a browser with Canvas 2D support.");
@@ -40,7 +43,13 @@ const player = {
   y: 300,
   angle: 0,
   moving: false,
-  health: 100
+  health: 100,
+  facingX: 1,
+  facingY: 0,
+  dashX: 1,
+  dashY: 0,
+  dashTimer: 0,
+  dashCooldown: 0
 };
 const enemy = {
   x: 700,
@@ -58,6 +67,9 @@ const LASER_SPEED = 620;
 const LASER_DAMAGE = 25;
 const LASER_COOLDOWN = 0.35;
 const LASER_LIFETIME = 2;
+const DASH_SPEED = 760;
+const DASH_DURATION = 0.18;
+const DASH_COOLDOWN = 1.2;
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -78,46 +90,81 @@ function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
-function update(delta) {
-  let horizontal = 0;
-  let vertical = 0;
-  const activeKey = Array.from(keys).reverse().find(function (key) {
+function getActiveMovementKey() {
+  return Array.from(keys).reverse().find(function (key) {
     return movementKeys.has(key);
   });
+}
 
-  switch (activeKey) {
+function getMovementVector(key) {
+  switch (key) {
     case "ArrowLeft":
     case "a":
-      horizontal = -1;
-      break;
+      return { x: -1, y: 0 };
     case "ArrowRight":
     case "d":
-      horizontal = 1;
-      break;
+      return { x: 1, y: 0 };
     case "ArrowUp":
     case "w":
-      vertical = -1;
-      break;
+      return { x: 0, y: -1 };
     case "ArrowDown":
     case "s":
-      vertical = 1;
-      break;
+      return { x: 0, y: 1 };
+    default:
+      return { x: 0, y: 0 };
+  }
+}
+
+function startDash() {
+  if (player.dashCooldown > 0) {
+    status.textContent = "Dash recharging.";
+    return;
   }
 
-  player.moving = activeKey !== undefined;
+  const movementKey = getActiveMovementKey();
+  const direction = movementKey
+    ? getMovementVector(movementKey)
+    : { x: player.facingX, y: player.facingY };
+  player.dashX = direction.x;
+  player.dashY = direction.y;
+  player.facingX = direction.x;
+  player.facingY = direction.y;
+  player.angle = Math.atan2(direction.y, direction.x);
+  player.dashTimer = DASH_DURATION;
+  player.dashCooldown = DASH_COOLDOWN;
+  status.textContent = "Dash engaged.";
+}
+
+function update(delta) {
+  const activeKey = getActiveMovementKey();
+  const direction = getMovementVector(activeKey);
+  const isDashing = player.dashTimer > 0;
+  player.moving = isDashing || activeKey !== undefined;
+
   if (player.moving) {
-    player.angle = Math.atan2(vertical, horizontal);
+    if (!isDashing && activeKey !== undefined) {
+      player.facingX = direction.x;
+      player.facingY = direction.y;
+      player.angle = Math.atan2(direction.y, direction.x);
+    }
+    const horizontal = isDashing ? player.dashX : direction.x;
+    const vertical = isDashing ? player.dashY : direction.y;
+    const speed = isDashing ? DASH_SPEED : SPEED;
     player.x = clamp(
-      player.x + horizontal * SPEED * delta,
+      player.x + horizontal * speed * delta,
       WALLS.left + PLAYER_RADIUS,
       WALLS.right - PLAYER_RADIUS
     );
     player.y = clamp(
-      player.y + vertical * SPEED * delta,
+      player.y + vertical * speed * delta,
       WALLS.top + PLAYER_RADIUS,
       WALLS.bottom - PLAYER_RADIUS
     );
   }
+
+  player.dashTimer = Math.max(0, player.dashTimer - delta);
+  player.dashCooldown = Math.max(0, player.dashCooldown - delta);
+  updateDashHud();
 
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
     fireLaser();
@@ -187,6 +234,15 @@ function updateEnemyHealth() {
   enemyHealthBar.setAttribute("aria-valuenow", String(enemy.health));
 }
 
+function updateDashHud() {
+  const progress = 1 - player.dashCooldown / DASH_COOLDOWN;
+  dashFill.style.width = clamp(progress * 100, 0, 100) + "%";
+  dashBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+  dashStatus.textContent = player.dashCooldown === 0
+    ? "SHIFT READY"
+    : "RECHARGING " + player.dashCooldown.toFixed(1) + "S";
+}
+
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
   if (enemySprite.complete && enemySprite.naturalWidth > 0) {
@@ -224,6 +280,19 @@ function draw() {
   context.save();
   context.translate(player.x, player.y + bob);
   context.rotate(player.angle);
+
+  if (player.dashTimer > 0) {
+    context.globalAlpha = 0.75;
+    context.shadowColor = "#45dff6";
+    context.shadowBlur = 18;
+    context.strokeStyle = "#71edff";
+    context.lineWidth = 8;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(-25, 0);
+    context.lineTo(-56, 0);
+    context.stroke();
+  }
 
   if (player.moving) {
     const pulse = 0.55 + (Math.sin(elapsed * 30) + 1) * 0.2;
@@ -271,6 +340,7 @@ const movementKeys = new Set([
 ]);
 const gameKeys = new Set(movementKeys);
 gameKeys.add("Space");
+gameKeys.add("Shift");
 
 function getInputKey(event) {
   if (event.code === "Space") return "Space";
@@ -282,11 +352,11 @@ window.addEventListener("keydown", function (event) {
   if (!gameKeys.has(key)) return;
   event.preventDefault();
   if (keys.size === 0) {
-    status.textContent = key === "Space"
-      ? "Laser systems active."
-      : "Movement systems active.";
+    status.textContent = key === "Space" ? "Laser systems active." :
+      key === "Shift" ? "Dash systems active." : "Movement systems active.";
   }
   keys.add(key);
+  if (key === "Shift" && !event.repeat) startDash();
 });
 
 window.addEventListener("keyup", function (event) {

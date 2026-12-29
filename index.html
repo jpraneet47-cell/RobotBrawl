@@ -58,8 +58,14 @@
           </div>
         </div>
         <div class="telemetry-card">
-          <span class="telemetry-label">MOVE SPEED</span>
+          <span class="telemetry-label">MOVE / DASH SPEED</span>
           <strong>220 <small>UNITS / SEC</small></strong>
+          <div class="dash-readout">
+            <span id="dash-status">SHIFT READY</span>
+            <div class="dash-track" id="dash-bar" role="progressbar" aria-label="Dash cooldown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="dash-fill"></span>
+            </div>
+          </div>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">COLLISION MODE</span>
@@ -70,7 +76,7 @@
       <footer class="controls">
         <div>
           <p class="eyebrow">Combat controls</p>
-          <p class="control-copy">Move with WASD. Press Space to fire a laser at the enemy target.</p>
+          <p class="control-copy">Move with WASD, hold Space to fire, and tap Shift to dash.</p>
         </div>
         <div class="key-guide" aria-label="Move with W A S D or arrow keys">
           <span class="key-cluster" aria-hidden="true">
@@ -79,6 +85,7 @@
           <b>OR</b>
           <span class="arrow-keys" aria-hidden="true"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
           <kbd>SPACE</kbd>
+          <kbd>SHIFT</kbd>
         </div>
       </footer>
     </main>

@@ -59,3 +59,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Enemy target:** A stationary enemy robot at the right-side spawn is used as the target for this ability phase; enemy movement and AI are left for a later phase.
 - **Collision and damage:** Each bolt checks its distance to the enemy's collision radius. A hit removes the bolt and deals 25 damage from the enemy's 100 health.
 - **Feedback:** The enemy health telemetry updates on every hit; at zero health the target is marked disabled. Space has a 0.35-second firing cooldown.
+
+## Phase 6: Quick directional dash
+
+- **Control:** Tap Shift to dash in the currently held movement direction; if no direction key is held, dash in the robot's current facing direction.
+- **Burst:** Dash speed is 760 units per second for 0.18 seconds, creating a brief burst to evade attacks.
+- **Cooldown:** Each dash starts a 1.2-second cooldown. The HUD shows recharge progress and when Shift is ready again.
+- **Collision:** The same arena-boundary clamp applies during a dash, preventing the robot from escaping through the walls.

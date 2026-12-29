@@ -259,6 +259,35 @@ h1 span {
   box-shadow: 0 0 10px rgb(255 164 93 / 38%);
 }
 
+.dash-readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.dash-readout > span {
+  flex: 0 0 auto;
+  color: #7ddded;
+  font: 500 8px Consolas, monospace;
+  letter-spacing: 0.4px;
+}
+
+.dash-track {
+  height: 4px;
+  flex: 1;
+  overflow: hidden;
+  background: #253441;
+}
+
+.dash-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #35cce9, #a4f6ff);
+  box-shadow: 0 0 8px rgb(91 226 245 / 42%);
+}
+
 .telemetry-card strong {
   display: block;
   margin-top: 7px;
@@ -304,6 +333,12 @@ h1 span {
 .key-guide {
   flex: 0 0 auto;
   gap: 10px;
+}
+
+.key-guide > kbd {
+  width: auto;
+  padding: 0 6px;
+  font-size: 8px;
 }
 
 .key-guide b {
