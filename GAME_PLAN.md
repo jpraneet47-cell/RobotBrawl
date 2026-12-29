@@ -139,3 +139,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Five-enemy deployment:** Scout, Tank, Blaster, Titan, and the fast melee Striker deploy at 0, 10, 20, 30, and 40 seconds.
 - **Combat pressure:** Rapid deployments and the Striker's speed and close-range attacks force the player to manage threats while navigating the moving walls and electric floor.
 - **Win and fail conditions:** Defeat all five enemies to complete Level 2. The level fails immediately when player health or remaining time reaches zero. Training retains its 120-second timer and three-robot objective.
+
+## Phase 17: Ability cooldowns and combinations
+
+- **Cooldown indicators:** HUD bars show laser, dash, shield, and shockwave recharge; the shield indicator also shows its active duration.
+- **Repeat protection:** Laser shots respect their cooldown even when invoked repeatedly. Dash, shield, and shockwave reject activation while recharging; abilities cannot activate after a level ends.
+- **Single-hit effects:** A shockwave damages targets once when triggered; its visual duration does not apply additional damage. Projectiles are consumed on impact.
+- **Ability combinations:** A visible combo tip encourages repositioning with dash, shielding through attacks, then firing and using shockwaves at close range.
+- **Validation:** Exercise all four abilities in Training and Level 2, checking their HUD state, duration, cooldown blocking, and damage limits.

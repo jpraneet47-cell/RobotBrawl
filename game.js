@@ -497,6 +497,7 @@ function getMovementVector(key) {
 }
 
 function startDash() {
+  if (gameState !== "running") return;
   if (player.dashCooldown > 0) {
     status.textContent = "Dash recharging.";
     return;
@@ -518,6 +519,7 @@ function startDash() {
 }
 
 function toggleShield() {
+  if (gameState !== "running") return;
   if (player.shieldTimer > 0) {
     player.shieldTimer = 0;
     player.shieldCooldown = SHIELD_COOLDOWN;
@@ -535,6 +537,7 @@ function toggleShield() {
 }
 
 function triggerShockwave() {
+  if (gameState !== "running") return;
   if (player.shockwaveCooldown > 0) {
     status.textContent = "Shockwave recharging.";
     return;
@@ -642,7 +645,7 @@ function update(delta) {
   updateEnemyAttacks();
   if (gameState !== "running") return;
 
-  if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
+  if (keys.has("Space")) {
     fireLaser();
   }
 
@@ -1048,6 +1051,10 @@ function updateShockwaves(delta) {
 }
 
 function fireLaser() {
+  if (
+    gameState !== "running" ||
+    elapsed - lastLaserShot < LASER_COOLDOWN
+  ) return;
   if (!enemies.some(function (enemy) {
     return enemy.spawned && enemy.health > 0;
   })) return;

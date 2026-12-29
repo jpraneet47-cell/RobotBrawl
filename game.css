@@ -285,6 +285,23 @@ h1 span {
   line-height: 1.5;
 }
 
+.training-briefing > p.ability-combo-tip {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-left: 2px solid #42bdd4;
+  background: rgb(20 53 68 / 48%);
+  color: #a9c5d2;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.ability-combo-tip strong {
+  margin-right: 4px;
+  color: #76e4f2;
+  font: 600 8px "DM Mono", monospace;
+  letter-spacing: 0.5px;
+}
+
 .training-objective {
   display: block;
   margin-top: 9px;
