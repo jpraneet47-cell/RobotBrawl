@@ -168,3 +168,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Game over:** Show a failure overlay when player health reaches zero or the countdown expires.
 - **Final score:** Include the completed run's score on either end screen.
 - **Restart:** Provide a focused restart button that reloads the same mode with fresh health, timer, enemies, and score.
+
+## Phase 21: Gameplay regression verification
+
+- **Movement and collisions:** Keyboard movement, arena clamping, enemy pursuit and attacks, robot separation, projectile hits, and moving-barrier collision were exercised in the browser.
+- **Abilities and health:** Laser, dash, shield, and shockwave behavior was checked in both modes, including cooldowns, blocked damage, and single-hit limits.
+- **Level progression:** Training deployed at 0, 20, and 40 seconds and completed at 300 points; Level 2 deployed all five robots by 40 seconds and completed at 500 points.
+- **Shifting hazards:** Electric grids alternated at 0 and 3.5 seconds; arc fields alternated at 0 and 4 seconds. Shield protection and grid damage cooldown were verified.
+- **Rendering and counters:** Canvas dimensions and robot sprites loaded; health, score, remaining enemies, and end screens updated correctly. No browser runtime errors or reproducible gameplay/rendering defects were found.
