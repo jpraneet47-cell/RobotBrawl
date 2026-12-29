@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title description">
+  <title id="title">Robot Brawl combat arena</title>
+  <desc id="description">A rectangular futuristic arena with armored perimeter walls, a luminous panel-grid floor, and player and enemy spawn markers on opposite sides.</desc>
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111e2c"/>
+      <stop offset="1" stop-color="#09121d"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#42566a"/>
+      <stop offset="0.45" stop-color="#26394c"/>
+      <stop offset="1" stop-color="#182636"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#34718a" stroke-opacity=".22" stroke-width="1"/>
+      <path d="M24 0V48M0 24H48" fill="none" stroke="#25495d" stroke-opacity=".12" stroke-width="1"/>
+      <circle cx="2" cy="2" r="1.5" fill="#56d9ef" fill-opacity=".26"/>
+    </pattern>
+    <pattern id="panels" width="192" height="144" patternUnits="userSpaceOnUse">
+      <path d="M12 12H180V132H12Z" fill="none" stroke="#83a6b8" stroke-opacity=".08" stroke-width="2"/>
+      <path d="M18 18H174V126H18Z" fill="none" stroke="#56d9ef" stroke-opacity=".06"/>
+    </pattern>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="960" height="600" fill="#050b12"/>
+  <rect x="20" y="20" width="920" height="560" rx="22" fill="#0b1520" stroke="#40576b" stroke-width="2"/>
+
+  <rect x="44" y="44" width="872" height="512" rx="12" fill="url(#wall)" stroke="#668096" stroke-width="2"/>
+  <path d="M58 67H902V533H58Z" fill="url(#floor)" stroke="#56d9ef" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M58 67H902V533H58Z" fill="url(#grid)"/>
+  <path d="M58 67H902V533H58Z" fill="url(#panels)"/>
+
+  <path d="M72 81H888V519H72Z" fill="none" stroke="#a9c1d0" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M480 68V532" stroke="#56d9ef" stroke-opacity=".16" stroke-width="2" stroke-dasharray="8 12"/>
+  <circle cx="480" cy="300" r="82" fill="none" stroke="#56d9ef" stroke-opacity=".17" stroke-width="2"/>
+  <circle cx="480" cy="300" r="66" fill="none" stroke="#56d9ef" stroke-opacity=".1" stroke-width="1"/>
+
+  <g fill="#8196a8" stroke="#b0c1cc" stroke-opacity=".48">
+    <path d="M64 49H132L148 65H64Z"/>
+    <path d="M164 49H232L248 65H164Z"/>
+    <path d="M264 49H332L348 65H264Z"/>
+    <path d="M364 49H432L448 65H364Z"/>
+    <path d="M464 49H532L548 65H464Z"/>
+    <path d="M564 49H632L648 65H564Z"/>
+    <path d="M664 49H732L748 65H664Z"/>
+    <path d="M764 49H832L848 65H764Z"/>
+    <path d="M64 535H148L132 551H64Z"/>
+    <path d="M164 535H248L232 551H164Z"/>
+    <path d="M264 535H348L332 551H264Z"/>
+    <path d="M364 535H448L432 551H364Z"/>
+    <path d="M464 535H548L532 551H464Z"/>
+    <path d="M564 535H648L632 551H564Z"/>
+    <path d="M664 535H748L732 551H664Z"/>
+    <path d="M764 535H848L832 551H764Z"/>
+  </g>
+
+  <g fill="#56d9ef">
+    <path d="M48 92H56V152H48Z"/>
+    <path d="M48 448H56V508H48Z"/>
+    <path d="M904 92H912V152H904Z"/>
+    <path d="M904 448H912V508H904Z"/>
+  </g>
+  <g fill="#172838" stroke="#88a0b2" stroke-opacity=".55">
+    <path d="M48 44H120L88 76H48Z"/>
+    <path d="M912 44H840L872 76H912Z"/>
+    <path d="M48 556H120L88 524H48Z"/>
+    <path d="M912 556H840L872 524H912Z"/>
+  </g>
+
+  <g transform="translate(260 300)">
+    <circle r="42" fill="#35d8f4" fill-opacity=".08" stroke="#35d8f4" stroke-opacity=".34" stroke-width="2"/>
+    <circle r="30" fill="#35d8f4" fill-opacity=".08" stroke="#35d8f4" stroke-opacity=".7" stroke-width="2" filter="url(#glow)"/>
+    <path d="M0-20 18-10 18 10 0 20-18 10-18-10Z" fill="#133d4c" stroke="#58e5fb" stroke-width="3"/>
+    <circle r="6" fill="#9cf5ff"/>
+    <path d="M0-29V-24M29 0H24M0 29V24M-29 0H-24" stroke="#8ef1ff" stroke-width="3"/>
+  </g>
+  <g transform="translate(700 300)">
+    <circle r="42" fill="#ff9d59" fill-opacity=".08" stroke="#ff9d59" stroke-opacity=".34" stroke-width="2"/>
+    <circle r="30" fill="#ff9d59" fill-opacity=".08" stroke="#ff9d59" stroke-opacity=".7" stroke-width="2" filter="url(#glow)"/>
+    <path d="M0-20 18-10 18 10 0 20-18 10-18-10Z" fill="#492b20" stroke="#ffad70" stroke-width="3"/>
+    <circle r="6" fill="#ffe0bd"/>
+    <path d="M0-29V-24M29 0H24M0 29V24M-29 0H-24" stroke="#ffc28f" stroke-width="3"/>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2">
+    <text x="260" y="356" text-anchor="middle" fill="#74eaff">PLAYER SPAWN</text>
+    <text x="700" y="356" text-anchor="middle" fill="#ffc08e">ENEMY SPAWN</text>
+  </g>
+</svg>

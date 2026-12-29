@@ -27,3 +27,11 @@ Both levels use the same arena and core objective; difficulty changes the challe
 ## Phase 1 scope
 
 This phase establishes the game's premise and high-level design. Controls, specific abilities, robot art, implementation details, and progression can be defined in later phases.
+
+## Phase 2: Game environment design
+
+- **Arena shape:** A rectangular, fixed-screen arena with a clear, open combat lane through its center.
+- **Boundaries and walls:** A continuous raised perimeter wall keeps combatants in bounds. Brighter corner armor and illuminated inner trim make the playable edge easy to read. The wall is not a maze; it leaves the center open for movement and dodging.
+- **Floor:** Dark metal panels with a subtle luminous grid and restrained cyan detailing provide a futuristic surface without competing with combat effects.
+- **Spawn locations:** The player starts on the left side, and the enemy starts opposite on the right, each inset from the wall. Their distinct cyan and amber markers make the starting sides immediately recognizable.
+- **Environment asset:** [assets/arena.svg](./assets/arena.svg) is a scalable, self-contained arena layout mockup.
