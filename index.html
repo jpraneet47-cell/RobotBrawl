@@ -52,9 +52,20 @@
           </div>
         </div>
         <div class="telemetry-card enemy-card">
-          <div class="telemetry-label"><span>ENEMY HULL</span><span id="enemy-health-value">100 / 100</span></div>
-          <div class="health-track" id="enemy-health-bar" role="progressbar" aria-label="Enemy health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <span id="enemy-health-fill"></span>
+          <span class="telemetry-label">ENEMY UNITS</span>
+          <div class="enemy-health-list">
+            <div class="enemy-health-row scout-row">
+              <div class="enemy-health-label"><span>SCOUT <small>120 U/S</small></span><b id="scout-health-value">65 / 65</b></div>
+              <div class="health-track" id="scout-health-bar" role="progressbar" aria-label="Scout health" aria-valuemin="0" aria-valuemax="65" aria-valuenow="65"><span id="scout-health-fill"></span></div>
+            </div>
+            <div class="enemy-health-row tank-row">
+              <div class="enemy-health-label"><span>TANK <small>35 U/S</small></span><b id="tank-health-value">180 / 180</b></div>
+              <div class="health-track" id="tank-health-bar" role="progressbar" aria-label="Tank health" aria-valuemin="0" aria-valuemax="180" aria-valuenow="180"><span id="tank-health-fill"></span></div>
+            </div>
+            <div class="enemy-health-row blaster-row">
+              <div class="enemy-health-label"><span>BLASTER <small>75 U/S</small></span><b id="blaster-health-value">110 / 110</b></div>
+              <div class="health-track" id="blaster-health-bar" role="progressbar" aria-label="Blaster health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="110"><span id="blaster-health-fill"></span></div>
+            </div>
           </div>
         </div>
         <div class="telemetry-card">

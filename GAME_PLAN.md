@@ -33,7 +33,7 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Arena shape:** A rectangular, fixed-screen arena with a clear, open combat lane through its center.
 - **Boundaries and walls:** A continuous raised perimeter wall keeps combatants in bounds. Brighter corner armor and illuminated inner trim make the playable edge easy to read. The wall is not a maze; it leaves the center open for movement and dodging.
 - **Floor:** Dark metal panels with a subtle luminous grid and restrained cyan detailing provide a futuristic surface without competing with combat effects.
-- **Spawn locations:** The player starts on the left side, and the enemy starts opposite on the right, each inset from the wall. Their distinct cyan and amber markers make the starting sides immediately recognizable.
+- **Spawn locations:** The player starts on the left side, and enemies start opposite on the right, inset from the wall. Their distinct cyan and amber markers make the starting sides immediately recognizable.
 - **Environment asset:** [assets/arena.svg](./assets/arena.svg) is a scalable, self-contained arena layout mockup.
 
 ## Phase 3: Player robot
@@ -73,7 +73,7 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Protection:** While active, the shield blocks contact damage from the enemy. Enemy contact is separated by the robot collision radii, so the units cannot overlap.
 - **Duration and cooldown:** The shield lasts up to three seconds. Deactivating it starts a six-second cooldown, shown in the ability HUD.
 - **Visual feedback:** A pulsing energy field surrounds the player while protection is active; the HUD distinguishes active time, cooldown, and ready state.
-- **Damage source:** The stationary enemy currently deals 12 contact damage every 0.75 seconds while touching the player. This provides a testable damage source until enemy attack behavior is added in a later phase.
+- **Damage source:** Living enemies deal 12 contact damage every 0.75 seconds while touching the player. This provides a testable damage source until enemy attack behavior is added in a later phase.
 
 ## Phase 8: Circular energy attack
 
@@ -81,3 +81,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Area and damage:** The pulse reaches 190 arena units; enemy robots within range take 40 damage.
 - **Animation:** A pair of bright expanding rings fade over 0.65 seconds.
 - **Cooldown:** Each activation starts a five-second cooldown, shown in the ability HUD. The cooldown applies even when no enemy is in range.
+
+## Phase 9: Enemy robot types
+
+- **Scout bot:** The compact green [scout sprite](./assets/scout-bot.svg) has 65 health and a patrol speed of 120 units per second.
+- **Tank bot:** The broad, armored [tank sprite](./assets/tank-bot.svg) has 180 health and a patrol speed of 35 units per second.
+- **Blaster bot:** The purple [blaster sprite](./assets/blaster-bot.svg) has 110 health and a patrol speed of 75 units per second.
+- **Movement and boundaries:** Each living bot patrols horizontally in its own lane, reverses at its patrol endpoints, and is clamped inside the arena walls. The player also collides with living enemies and cannot pass through them. These are lane patrols; chase and attack AI can be added in a later phase.
+- **Combat integration:** Lasers and shockwaves can damage any living enemy; the HUD shows each unit's separate health.

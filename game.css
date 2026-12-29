@@ -245,18 +245,48 @@ h1 span {
   box-shadow: 0 0 10px rgb(76 222 208 / 38%);
 }
 
-.enemy-card .telemetry-label {
+.enemy-health-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.enemy-health-label {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 4px;
+  color: #a9bfcc;
+  font: 500 8px Consolas, monospace;
+  letter-spacing: 0.4px;
 }
 
-.enemy-card .telemetry-label span:last-child {
+.enemy-health-label small {
+  color: #6f899b;
+  font-size: 7px;
+}
+
+.enemy-health-label b {
+  flex: 0 0 auto;
   color: #d7e8f1;
+  font-weight: 500;
 }
 
-.enemy-card .health-track span {
+.enemy-health-row .health-track {
+  height: 4px;
+  margin-top: 3px;
+}
+
+.scout-row .health-track span {
+  background: linear-gradient(90deg, #5fcf97, #b2ffe0);
+}
+
+.tank-row .health-track span {
   background: linear-gradient(90deg, #e78a52, #ffd08a);
-  box-shadow: 0 0 10px rgb(255 164 93 / 38%);
+}
+
+.blaster-row .health-track span {
+  background: linear-gradient(90deg, #b274e8, #e2c4ff);
 }
 
 .dash-readout,
@@ -437,6 +467,10 @@ kbd {
 
   .telemetry-card {
     padding: 10px 8px;
+  }
+
+  .telemetry-card {
+    flex: 1 1 calc(50% - 6px);
   }
 
   .telemetry-label {

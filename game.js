@@ -13,9 +13,23 @@ const status = document.getElementById("game-status");
 const healthText = document.getElementById("health-value");
 const healthFill = document.getElementById("health-fill");
 const healthBar = document.querySelector('[role="progressbar"]');
-const enemyHealthText = document.getElementById("enemy-health-value");
-const enemyHealthFill = document.getElementById("enemy-health-fill");
-const enemyHealthBar = document.getElementById("enemy-health-bar");
+const enemyHealthRows = {
+  scout: {
+    text: document.getElementById("scout-health-value"),
+    fill: document.getElementById("scout-health-fill"),
+    bar: document.getElementById("scout-health-bar")
+  },
+  tank: {
+    text: document.getElementById("tank-health-value"),
+    fill: document.getElementById("tank-health-fill"),
+    bar: document.getElementById("tank-health-bar")
+  },
+  blaster: {
+    text: document.getElementById("blaster-health-value"),
+    fill: document.getElementById("blaster-health-fill"),
+    bar: document.getElementById("blaster-health-bar")
+  }
+};
 const dashStatus = document.getElementById("dash-status");
 const dashFill = document.getElementById("dash-fill");
 const dashBar = document.getElementById("dash-bar");
@@ -36,11 +50,14 @@ playerSprite.addEventListener("error", function () {
   status.textContent = "Unable to load the player robot sprite.";
 });
 
-const enemySprite = new Image();
-enemySprite.src = "assets/enemy-robot.svg";
-enemySprite.addEventListener("error", function () {
-  status.textContent = "Unable to load the enemy robot sprite.";
-});
+function loadEnemySprite(type) {
+  const sprite = new Image();
+  sprite.src = "assets/" + type + "-bot.svg";
+  sprite.addEventListener("error", function () {
+    status.textContent = "Unable to load the " + type + " bot sprite.";
+  });
+  return sprite;
+}
 
 const keys = new Set();
 const projectiles = [];
@@ -62,13 +79,50 @@ const player = {
   contactDamageTimer: 0,
   shockwaveCooldown: 0
 };
-const enemy = {
-  x: 700,
-  y: 300,
-  radius: 28,
-  health: 100,
-  maxHealth: 100
-};
+const enemies = [
+  {
+    type: "scout",
+    name: "Scout",
+    x: 620,
+    y: 170,
+    radius: 22,
+    health: 65,
+    maxHealth: 65,
+    speed: 120,
+    direction: 1,
+    patrolMin: 550,
+    patrolMax: 850,
+    sprite: loadEnemySprite("scout")
+  },
+  {
+    type: "tank",
+    name: "Tank",
+    x: 700,
+    y: 300,
+    radius: 34,
+    health: 180,
+    maxHealth: 180,
+    speed: 35,
+    direction: -1,
+    patrolMin: 600,
+    patrolMax: 850,
+    sprite: loadEnemySprite("tank")
+  },
+  {
+    type: "blaster",
+    name: "Blaster",
+    x: 620,
+    y: 430,
+    radius: 27,
+    health: 110,
+    maxHealth: 110,
+    speed: 75,
+    direction: 1,
+    patrolMin: 550,
+    patrolMax: 850,
+    sprite: loadEnemySprite("blaster")
+  }
+];
 
 let lastFrame = 0;
 let elapsed = 0;
@@ -183,24 +237,34 @@ function triggerShockwave() {
   });
   player.shockwaveCooldown = SHOCKWAVE_COOLDOWN;
 
-  const distanceToEnemy = Math.hypot(
-    enemy.x - player.x,
-    enemy.y - player.y
-  );
-  if (enemy.health > 0 && distanceToEnemy <= SHOCKWAVE_RANGE + enemy.radius) {
-    enemy.health = Math.max(0, enemy.health - SHOCKWAVE_DAMAGE);
-    updateEnemyHealth();
-    status.textContent = enemy.health === 0
-      ? "Shockwave disabled the enemy."
-      : "Shockwave hit — " + enemy.health + " hull remaining.";
-  } else {
-    status.textContent = enemy.health > 0
-      ? "Shockwave missed — enemy out of range."
-      : "Shockwave deployed — no active targets.";
+  let hits = 0;
+  for (const enemy of enemies) {
+    const distanceToEnemy = Math.hypot(
+      enemy.x - player.x,
+      enemy.y - player.y
+    );
+    if (
+      enemy.health > 0 &&
+      distanceToEnemy <= SHOCKWAVE_RANGE + enemy.radius
+    ) {
+      enemy.health = Math.max(0, enemy.health - SHOCKWAVE_DAMAGE);
+      updateEnemyHealth(enemy);
+      hits += 1;
+    }
   }
+  const activeEnemies = enemies.filter(function (enemy) {
+    return enemy.health > 0;
+  }).length;
+  status.textContent = hits > 0
+    ? "Shockwave hit " + hits + (hits === 1 ? " enemy." : " enemies.") +
+      (activeEnemies === 0 ? " All enemies disabled." : "")
+    : activeEnemies > 0
+      ? "Shockwave missed — enemies out of range."
+      : "Shockwave deployed — no active targets.";
 }
 
 function update(delta) {
+  updateEnemies(delta);
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
   const isDashing = player.dashTimer > 0;
@@ -227,7 +291,7 @@ function update(delta) {
     );
   }
 
-  const touchingEnemy = resolveEnemyCollision();
+  const touchingEnemy = resolveEnemyCollisions();
   if (player.contactDamageTimer > 0) {
     player.contactDamageTimer = Math.max(0, player.contactDamageTimer - delta);
   }
@@ -251,28 +315,54 @@ function update(delta) {
   updateShockwaves(delta);
 }
 
-function resolveEnemyCollision() {
-  if (enemy.health <= 0) return false;
+function updateEnemies(delta) {
+  for (const enemy of enemies) {
+    if (enemy.health <= 0) continue;
 
-  const dx = player.x - enemy.x;
-  const dy = player.y - enemy.y;
-  const minimumDistance = PLAYER_RADIUS + enemy.radius;
-  const distance = Math.hypot(dx, dy);
-  if (distance >= minimumDistance) return false;
+    enemy.x += enemy.direction * enemy.speed * delta;
+    const minimumX = Math.max(enemy.patrolMin, WALLS.left + enemy.radius);
+    const maximumX = Math.min(enemy.patrolMax, WALLS.right - enemy.radius);
+    if (enemy.x <= minimumX) {
+      enemy.x = minimumX;
+      enemy.direction = 1;
+    } else if (enemy.x >= maximumX) {
+      enemy.x = maximumX;
+      enemy.direction = -1;
+    }
+    enemy.y = clamp(
+      enemy.y,
+      WALLS.top + enemy.radius,
+      WALLS.bottom - enemy.radius
+    );
+  }
+}
 
-  const directionX = distance === 0 ? -player.facingX : dx / distance;
-  const directionY = distance === 0 ? -player.facingY : dy / distance;
-  player.x = clamp(
-    enemy.x + directionX * minimumDistance,
-    WALLS.left + PLAYER_RADIUS,
-    WALLS.right - PLAYER_RADIUS
-  );
-  player.y = clamp(
-    enemy.y + directionY * minimumDistance,
-    WALLS.top + PLAYER_RADIUS,
-    WALLS.bottom - PLAYER_RADIUS
-  );
-  return true;
+function resolveEnemyCollisions() {
+  let touchingEnemy = false;
+  for (const enemy of enemies) {
+    if (enemy.health <= 0) continue;
+
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const minimumDistance = PLAYER_RADIUS + enemy.radius;
+    const distance = Math.hypot(dx, dy);
+    if (distance >= minimumDistance) continue;
+
+    const directionX = distance === 0 ? -player.facingX : dx / distance;
+    const directionY = distance === 0 ? -player.facingY : dy / distance;
+    player.x = clamp(
+      enemy.x + directionX * minimumDistance,
+      WALLS.left + PLAYER_RADIUS,
+      WALLS.right - PLAYER_RADIUS
+    );
+    player.y = clamp(
+      enemy.y + directionY * minimumDistance,
+      WALLS.top + PLAYER_RADIUS,
+      WALLS.bottom - PLAYER_RADIUS
+    );
+    touchingEnemy = true;
+  }
+  return touchingEnemy;
 }
 
 function applyPlayerDamage(amount) {
@@ -342,7 +432,7 @@ function updateShockwaves(delta) {
 }
 
 function fireLaser() {
-  if (enemy.health <= 0) return;
+  if (!enemies.some(function (enemy) { return enemy.health > 0; })) return;
 
   const directionX = Math.cos(player.angle);
   const directionY = Math.sin(player.angle);
@@ -366,20 +456,18 @@ function updateProjectiles(delta) {
     projectile.y += projectile.velocityY * delta;
     projectile.lifetime -= delta;
 
-    const distanceToEnemy = Math.hypot(
-      projectile.x - enemy.x,
-      projectile.y - enemy.y
-    );
-    if (
-      enemy.health > 0 &&
-      distanceToEnemy <= enemy.radius + 5
-    ) {
-      enemy.health = Math.max(0, enemy.health - LASER_DAMAGE);
-      updateEnemyHealth();
+    const hitEnemy = enemies.find(function (enemy) {
+      return enemy.health > 0 &&
+        Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) <=
+          enemy.radius + 5;
+    });
+    if (hitEnemy) {
+      hitEnemy.health = Math.max(0, hitEnemy.health - LASER_DAMAGE);
+      updateEnemyHealth(hitEnemy);
       projectiles.splice(index, 1);
-      status.textContent = enemy.health === 0
-        ? "Enemy unit disabled."
-        : "Enemy hit — " + enemy.health + " hull remaining.";
+      status.textContent = hitEnemy.health === 0
+        ? hitEnemy.name + " disabled."
+        : hitEnemy.name + " hit — " + hitEnemy.health + " hull remaining.";
       continue;
     }
 
@@ -395,11 +483,11 @@ function updateProjectiles(delta) {
   }
 }
 
-function updateEnemyHealth() {
-  enemyHealthText.textContent = enemy.health + " / " + enemy.maxHealth;
-  enemyHealthFill.style.width =
-    (enemy.health / enemy.maxHealth) * 100 + "%";
-  enemyHealthBar.setAttribute("aria-valuenow", String(enemy.health));
+function updateEnemyHealth(enemy) {
+  const row = enemyHealthRows[enemy.type];
+  row.text.textContent = enemy.health + " / " + enemy.maxHealth;
+  row.fill.style.width = (enemy.health / enemy.maxHealth) * 100 + "%";
+  row.bar.setAttribute("aria-valuenow", String(enemy.health));
 }
 
 function updateDashHud() {
@@ -413,19 +501,22 @@ function updateDashHud() {
 
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
-  if (enemySprite.complete && enemySprite.naturalWidth > 0) {
+  for (const enemy of enemies) {
+    if (!enemy.sprite.complete || enemy.sprite.naturalWidth === 0) continue;
+
+    const size = enemy.radius * 2.4;
     context.save();
     context.translate(enemy.x, enemy.y);
-    context.rotate(Math.PI);
+    context.rotate(Math.atan2(player.y - enemy.y, player.x - enemy.x));
     context.globalAlpha = enemy.health > 0 ? 1 : 0.35;
-    context.drawImage(enemySprite, -32, -32, 64, 64);
+    context.drawImage(enemy.sprite, -size / 2, -size / 2, size, size);
     context.restore();
 
-    if (enemy.health === 0) {
+    if (enemy.health <= 0) {
       context.fillStyle = "#ffb27b";
       context.font = "700 12px Segoe UI, sans-serif";
       context.textAlign = "center";
-      context.fillText("DISABLED", enemy.x, enemy.y + 48);
+      context.fillText("DISABLED", enemy.x, enemy.y + enemy.radius + 20);
     }
   }
 
@@ -568,7 +659,11 @@ window.addEventListener("keydown", function (event) {
 window.addEventListener("keyup", function (event) {
   const key = getInputKey(event);
   keys.delete(key);
-  if (keys.size === 0 && enemy.health > 0 && player.health > 0) {
+  if (
+    keys.size === 0 &&
+    enemies.some(function (enemy) { return enemy.health > 0; }) &&
+    player.health > 0
+  ) {
     status.textContent = player.shieldTimer > 0
       ? "Energy shield active."
       : "Arena ready — WASD to move, SPACE to fire.";
@@ -577,7 +672,10 @@ window.addEventListener("keyup", function (event) {
 
 window.addEventListener("blur", function () {
   keys.clear();
-  if (enemy.health > 0 && player.health > 0) {
+  if (
+    enemies.some(function (enemy) { return enemy.health > 0; }) &&
+    player.health > 0
+  ) {
     status.textContent = player.shieldTimer > 0
       ? "Energy shield active."
       : "Arena ready — WASD to move, SPACE to fire.";
@@ -588,7 +686,9 @@ window.addEventListener("resize", resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(arenaFrame);
 
 updatePlayerHealth();
-updateEnemyHealth();
+for (const enemy of enemies) {
+  updateEnemyHealth(enemy);
+}
 updateShieldHud();
 updateShockwaveHud();
 resizeCanvas();

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="armor" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffe2c4"/>
+      <stop offset="0.3" stop-color="#f19a60"/>
+      <stop offset="1" stop-color="#8f472e"/>
+    </linearGradient>
+    <linearGradient id="darkArmor" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#67402f"/>
+      <stop offset="1" stop-color="#2c2020"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M37 26 48 11 59 26" fill="#7345a0" stroke="#d7aaff" stroke-width="3"/>
+    <path d="M29 35 18 27 12 34 21 47M67 35 78 27 84 34 75 47" fill="#392846" stroke="#bb83e8" stroke-width="3"/>
+    <path d="M27 36 48 27 69 36 72 57 62 73 48 79 34 73 24 57Z" fill="url(#darkArmor)" stroke="#d1a1f2" stroke-width="3"/>
+    <path d="m31 39 17-7 17 7-3 15H34Z" fill="url(#armor)" stroke="#f1ddff" stroke-width="2"/>
+    <path d="M35 45h10v5H35zm16 0h10v5H51z" fill="#33223c"/>
+    <path d="m40 60 8-4 8 4-8 7Z" fill="#f3e7ff"/>
+    <path d="M61 40h25v8H61m0 8h25v8H61" fill="#51346a" stroke="#d19aff" stroke-width="3"/>
+    <path d="M80 42h7m-7 12h7" stroke="#fff0ff" stroke-linecap="round" stroke-width="2"/>
+    <path d="m26 64-8 11 5 5 15-8m32-8 8 11-5 5-15-8" fill="#382845" stroke="#b77be4" stroke-width="3"/>
+    <path d="m40 73-4 10 5 5 7-5 7 5 5-5-4-10" fill="#30213a" stroke="#d09aef" stroke-width="3"/>
+    <circle cx="48" cy="62" r="2" fill="#dcafff"/>
+  </g>
+</svg>
