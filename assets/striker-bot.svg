@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="strikerArmor" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#bff8ff"/>
+      <stop offset=".42" stop-color="#45c2df"/>
+      <stop offset="1" stop-color="#21627f"/>
+    </linearGradient>
+    <linearGradient id="strikerCore" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#20495a"/>
+      <stop offset="1" stop-color="#142838"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="m38 24 10-15 10 15-10 9z" fill="#287e9b" stroke="#a9f3ff" stroke-width="3"/>
+    <path d="m29 34-18-8-7 12 15 18m48-22 18-8 7 12-15 18" fill="#193949" stroke="#5bd5ee" stroke-width="4"/>
+    <path d="m29 34 19-8 19 8 4 22-13 17-10 6-10-6-13-17z" fill="url(#strikerCore)" stroke="#83e8f7" stroke-width="3"/>
+    <path d="m33 38 15-7 15 7-3 15H36z" fill="url(#strikerArmor)" stroke="#d4fbff" stroke-width="2"/>
+    <path d="M37 43h8v5h-8zm14 0h8v5h-8z" fill="#173346"/>
+    <path d="m41 58 7-4 7 4-7 7z" fill="#e1ffff"/>
+    <path d="m31 61-11 13 6 7 14-9m25-11 11 13-6 7-14-9" fill="#1d4152" stroke="#55c8e3" stroke-width="4"/>
+    <path d="m39 69-5 12 7 7 7-6 7 6 7-7-5-12" fill="#173444" stroke="#8beaff" stroke-width="3"/>
+    <path d="m10 30-7 6 6 12 12 2m62-20 7 6-6 12-12 2" fill="none" stroke="#c4faff" stroke-linecap="round" stroke-width="3"/>
+    <path d="M45 13h6m-3-7v5" stroke="#e1ffff" stroke-linecap="round" stroke-width="2"/>
+  </g>
+</svg>

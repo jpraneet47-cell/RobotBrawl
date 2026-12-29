@@ -37,6 +37,11 @@ const enemyHealthRows = {
     text: document.getElementById("titan-health-value"),
     fill: document.getElementById("titan-health-fill"),
     bar: document.getElementById("titan-health-bar")
+  },
+  striker: {
+    text: document.getElementById("striker-health-value"),
+    fill: document.getElementById("striker-health-fill"),
+    bar: document.getElementById("striker-health-bar")
   }
 };
 const dashStatus = document.getElementById("dash-status");
@@ -64,7 +69,8 @@ const enemyDeploymentStates = {
   scout: document.getElementById("scout-deployment-state"),
   tank: document.getElementById("tank-deployment-state"),
   blaster: document.getElementById("blaster-deployment-state"),
-  titan: document.getElementById("titan-deployment-state")
+  titan: document.getElementById("titan-deployment-state"),
+  striker: document.getElementById("striker-deployment-state")
 };
 const trainingTasks = {
   move: document.querySelector('[data-training-task="move"]'),
@@ -188,14 +194,14 @@ if (challengeMode) {
       attackDamage: 16,
       attackInterval: 1.5,
       attackCooldown: 2.1,
-      spawnAt: 14
+      spawnAt: 10
     },
     blaster: {
       speed: 68,
       attackDamage: 9,
       attackInterval: 1.35,
       attackCooldown: 2.1,
-      spawnAt: 28
+      spawnAt: 20
     }
   };
   for (const enemy of enemies) {
@@ -216,7 +222,7 @@ if (challengeMode) {
     health: 230,
     maxHealth: 230,
     spawned: false,
-    spawnAt: 42,
+    spawnAt: 30,
     speed: 46,
     behavior: "melee",
     meleeRange: PLAYER_RADIUS + 38 + 8,
@@ -225,12 +231,30 @@ if (challengeMode) {
     attackCooldown: 2.5,
     sprite: loadEnemySprite("titan")
   });
+  enemies.push({
+    type: "striker",
+    name: "Striker",
+    x: 760,
+    y: 145,
+    radius: 24,
+    health: 95,
+    maxHealth: 95,
+    spawned: false,
+    spawnAt: 40,
+    speed: 125,
+    behavior: "melee",
+    meleeRange: PLAYER_RADIUS + 24 + 8,
+    attackDamage: 12,
+    attackInterval: 1.05,
+    attackCooldown: 1.5,
+    sprite: loadEnemySprite("striker")
+  });
   arenaSubtitle.textContent = "Hazard sector · elevated threat";
-  arenaTitle.textContent = "CHALLENGE ARENA";
+  arenaTitle.textContent = "LEVEL 2 · CHALLENGE";
   trainingTitle.textContent = "CHALLENGE TACTICS";
   briefingEyebrow.textContent = "Combat briefing";
   trainingDescription.textContent =
-    "Moving walls and electric floor zones change routes; dash or shield through danger.";
+    "Five enemy robots deploy every 10 seconds. Moving walls and live floor grids leave little time to adapt.";
 }
 
 const activeModeLink = challengeMode ? challengeModeLink : trainingModeLink;
@@ -322,7 +346,7 @@ const electricZones = challengeMode
 let lastFrame = 0;
 let elapsed = 0;
 let lastLaserShot = -Infinity;
-let timeRemaining = 120;
+let timeRemaining = challengeMode ? 90 : 120;
 let gameState = "running";
 
 const LASER_SPEED = 620;
@@ -375,7 +399,8 @@ function updateTrainingObjective() {
     return enemy.spawned && enemy.health <= 0;
   });
   trainingObjective.textContent = objectiveComplete
-    ? "LEVEL COMPLETE · " + disabledCount + " / " + enemies.length +
+    ? (challengeMode ? "LEVEL 2 COMPLETE · " : "LEVEL COMPLETE · ") +
+      disabledCount + " / " + enemies.length +
       (challengeMode ? " ENEMIES" : " ROBOTS")
     : "MISSION: " + (challengeMode ? "DEFEAT ALL " : "DISABLE ALL ") +
       enemies.length + (challengeMode ? " ENEMIES · " : " ROBOTS · ") +
@@ -384,7 +409,9 @@ function updateTrainingObjective() {
   if (objectiveComplete && gameState === "running") {
     finishLevel(
       "complete",
-      "Level complete — all " + enemies.length + " enemies defeated."
+      challengeMode
+        ? "Level 2 complete — all five enemies defeated."
+        : "Level complete — all " + enemies.length + " robots defeated."
     );
   }
 }
@@ -558,7 +585,12 @@ function update(delta) {
   updateTimerHud();
   updateLaserHud();
   if (timeRemaining === 0) {
-    finishLevel("failed", "Time expired — training level failed.");
+    finishLevel(
+      "failed",
+      challengeMode
+        ? "Level 2 failed — time expired."
+        : "Time expired — training level failed."
+    );
     return;
   }
   deployScheduledEnemies();
@@ -951,7 +983,12 @@ function applyPlayerDamage(amount) {
   player.health = Math.max(0, player.health - amount);
   updatePlayerHealth();
   if (player.health === 0) {
-    finishLevel("failed", "Player unit disabled — training level failed.");
+    finishLevel(
+      "failed",
+      challengeMode
+        ? "Level 2 failed — player unit disabled."
+        : "Player unit disabled — training level failed."
+    );
   } else {
     status.textContent = "Player hit — " + player.health + " hull remaining.";
   }

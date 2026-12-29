@@ -443,7 +443,12 @@ h1 span {
   background: linear-gradient(90deg, #e5554c, #ffc17a);
 }
 
-body[data-mode="training"] .titan-row {
+.striker-row .health-track span {
+  background: linear-gradient(90deg, #36a9c8, #9cf0ff);
+}
+
+body[data-mode="training"] .titan-row,
+body[data-mode="training"] .striker-row {
   display: none;
 }
 

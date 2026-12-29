@@ -132,3 +132,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Obstacle collision:** Player and enemy robots are pushed clear of moving barriers; laser and enemy projectiles are stopped when they hit one.
 - **Electric floor:** Two floor grids cycle between charging and live states. A live grid damages robots standing on it once per 1.2 seconds; the player shield blocks its pulse.
 - **Adaptation:** Barrier positions and floor-grid timing change throughout the fight, encouraging movement and route changes. Training remains obstacle-free.
+
+## Phase 16: Level 2 survival challenge
+
+- **Time limit:** Challenge / Level 2 starts with 90 seconds; the HUD tracks remaining time and highlights the final 30 seconds.
+- **Five-enemy deployment:** Scout, Tank, Blaster, Titan, and the fast melee Striker deploy at 0, 10, 20, 30, and 40 seconds.
+- **Combat pressure:** Rapid deployments and the Striker's speed and close-range attacks force the player to manage threats while navigating the moving walls and electric floor.
+- **Win and fail conditions:** Defeat all five enemies to complete Level 2. The level fails immediately when player health or remaining time reaches zero. Training retains its 120-second timer and three-robot objective.
