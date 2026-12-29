@@ -125,3 +125,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Environmental hazards:** Two pulsing arc fields alternate between charging and live states. A live field deals 8 damage every 1.2 seconds to a player inside; the shield blocks a pulse.
 - **Attack pressure:** Challenge enemies move and attack faster and deal more damage than their training counterparts; they deploy at 0, 14, 28, and 42 seconds.
 - **Tactics and objective:** Dash out of live fields, time the shield for hazard or enemy attacks, and use the shockwave when enemies close in. Defeat all four enemies before the 120-second timer expires.
+
+## Phase 15: Dynamic arena layout
+
+- **Moving walls:** Challenge adds two sliding energy barriers that travel back and forth along visible tracks.
+- **Obstacle collision:** Player and enemy robots are pushed clear of moving barriers; laser and enemy projectiles are stopped when they hit one.
+- **Electric floor:** Two floor grids cycle between charging and live states. A live grid damages robots standing on it once per 1.2 seconds; the player shield blocks its pulse.
+- **Adaptation:** Barrier positions and floor-grid timing change throughout the fight, encouraging movement and route changes. Training remains obstacle-free.

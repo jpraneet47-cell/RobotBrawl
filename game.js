@@ -230,8 +230,7 @@ if (challengeMode) {
   trainingTitle.textContent = "CHALLENGE TACTICS";
   briefingEyebrow.textContent = "Combat briefing";
   trainingDescription.textContent =
-    "Focus fire with lasers, dash clear of live fields, " +
-    "shield through danger, and shockwave clustered bots.";
+    "Moving walls and electric floor zones change routes; dash or shield through danger.";
 }
 
 const activeModeLink = challengeMode ? challengeModeLink : trainingModeLink;
@@ -258,6 +257,64 @@ const hazards = challengeMode
         activeDuration: 3.2,
         damage: 8,
         cooldown: 0
+      }
+    ]
+  : [];
+const movingObstacles = challengeMode
+  ? [
+      {
+        x: 425,
+        y: 252.5,
+        width: 160,
+        height: 22,
+        fromX: 340,
+        fromY: 165,
+        toX: 510,
+        toY: 340,
+        period: 12,
+        phaseOffset: 0,
+        label: "SLIDING WALL"
+      },
+      {
+        x: 390,
+        y: 385,
+        width: 120,
+        height: 24,
+        fromX: 310,
+        fromY: 385,
+        toX: 470,
+        toY: 385,
+        period: 8,
+        phaseOffset: 1.5,
+        label: "SHIFTING BARRIER"
+      }
+    ]
+  : [];
+const electricZones = challengeMode
+  ? [
+      {
+        x: 285,
+        y: 110,
+        width: 130,
+        height: 90,
+        period: 7,
+        activeDuration: 2.8,
+        phaseOffset: 0,
+        damage: 10,
+        playerCooldown: 0,
+        enemyCooldowns: {}
+      },
+      {
+        x: 655,
+        y: 405,
+        width: 155,
+        height: 80,
+        period: 7,
+        activeDuration: 2.8,
+        phaseOffset: 3.5,
+        damage: 10,
+        playerCooldown: 0,
+        enemyCooldowns: {}
       }
     ]
   : [];
@@ -505,6 +562,7 @@ function update(delta) {
     return;
   }
   deployScheduledEnemies();
+  updateMovingObstacles();
 
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
@@ -541,7 +599,12 @@ function update(delta) {
   updateShockwaveHud();
 
   updateEnemies(delta);
-  resolveRobotCollisions();
+  for (let pass = 0; pass < 2; pass += 1) {
+    resolveMovingObstacleCollisions();
+    resolveRobotCollisions();
+  }
+  updateElectricZones(delta);
+  if (gameState !== "running") return;
   updateEnvironmentalHazards(delta);
   if (gameState !== "running") return;
   updateEnemyAttacks();
@@ -732,6 +795,116 @@ function moveRobot(robot, radius, directionX, directionY, distance) {
     (robot.y - startY) * directionY;
 }
 
+function updateMovingObstacles() {
+  for (const obstacle of movingObstacles) {
+    const progress = (
+      Math.sin((elapsed / obstacle.period) * Math.PI * 2 + obstacle.phaseOffset) + 1
+    ) / 2;
+    obstacle.x = obstacle.fromX + (obstacle.toX - obstacle.fromX) * progress;
+    obstacle.y = obstacle.fromY + (obstacle.toY - obstacle.fromY) * progress;
+  }
+}
+
+function resolveMovingObstacleCollisions() {
+  const activeEnemies = enemies.filter(function (enemy) {
+    return enemy.spawned && enemy.health > 0;
+  });
+  const robots = [{ body: player, radius: PLAYER_RADIUS }];
+  for (const enemy of activeEnemies) {
+    robots.push({ body: enemy, radius: enemy.radius });
+  }
+
+  for (let pass = 0; pass < 6; pass += 1) {
+    let hadCollision = false;
+    for (const obstacle of movingObstacles) {
+      for (const robot of robots) {
+        hadCollision = resolveRobotObstacleCollision(
+          robot.body,
+          robot.radius,
+          obstacle
+        ) || hadCollision;
+      }
+    }
+    if (!hadCollision) break;
+  }
+}
+
+function resolveRobotObstacleCollision(robot, radius, obstacle) {
+  const nearestX = clamp(robot.x, obstacle.x, obstacle.x + obstacle.width);
+  const nearestY = clamp(robot.y, obstacle.y, obstacle.y + obstacle.height);
+  const dx = robot.x - nearestX;
+  const dy = robot.y - nearestY;
+  const distance = Math.hypot(dx, dy);
+  if (distance >= radius) return false;
+
+  if (distance > 0) {
+    moveRobot(robot, radius, dx / distance, dy / distance, radius - distance + 0.01);
+    return true;
+  }
+
+  const escapeDirections = [
+    { distance: robot.x - obstacle.x, x: -1, y: 0 },
+    { distance: obstacle.x + obstacle.width - robot.x, x: 1, y: 0 },
+    { distance: robot.y - obstacle.y, x: 0, y: -1 },
+    { distance: obstacle.y + obstacle.height - robot.y, x: 0, y: 1 }
+  ];
+  let escape = escapeDirections[0];
+  for (const direction of escapeDirections) {
+    if (direction.distance < escape.distance) escape = direction;
+  }
+  moveRobot(
+    robot,
+    radius,
+    escape.x,
+    escape.y,
+    escape.distance + radius + 0.01
+  );
+  return true;
+}
+
+function overlapsRectangle(robot, radius, rectangle) {
+  const nearestX = clamp(robot.x, rectangle.x, rectangle.x + rectangle.width);
+  const nearestY = clamp(robot.y, rectangle.y, rectangle.y + rectangle.height);
+  return Math.hypot(robot.x - nearestX, robot.y - nearestY) < radius;
+}
+
+function updateElectricZones(delta) {
+  for (const zone of electricZones) {
+    const active = isHazardActive(zone);
+    zone.playerCooldown = Math.max(0, zone.playerCooldown - delta);
+    if (
+      active &&
+      zone.playerCooldown === 0 &&
+      overlapsRectangle(player, PLAYER_RADIUS, zone)
+    ) {
+      applyPlayerDamage(zone.damage);
+      zone.playerCooldown = 1.2;
+      if (gameState !== "running") return;
+    }
+
+    for (const enemy of enemies) {
+      const enemyCooldown = Math.max(
+        0,
+        (zone.enemyCooldowns[enemy.type] || 0) - delta
+      );
+      zone.enemyCooldowns[enemy.type] = enemyCooldown;
+      if (
+        !active ||
+        !enemy.spawned ||
+        enemy.health <= 0 ||
+        enemyCooldown > 0 ||
+        !overlapsRectangle(enemy, enemy.radius, zone)
+      ) continue;
+
+      enemy.health = Math.max(0, enemy.health - zone.damage);
+      zone.enemyCooldowns[enemy.type] = 1.2;
+      updateEnemyHealth(enemy);
+      if (gameState !== "running") return;
+      status.textContent = enemy.name + " shocked by the floor grid.";
+    }
+  }
+}
+
 function updateEnemyAttacks() {
   for (const enemy of enemies) {
     if (!enemy.spawned || enemy.health <= 0 || enemy.attackCooldown > 0) continue;
@@ -865,6 +1038,7 @@ function updateProjectiles(delta) {
     projectile.lifetime -= delta;
 
     let hitEnemy = null;
+    let hitObstacle = false;
     let firstHitTime = Infinity;
     for (const enemy of enemies) {
       if (!enemy.spawned || enemy.health <= 0) continue;
@@ -882,6 +1056,21 @@ function updateProjectiles(delta) {
         firstHitTime = hitTime;
       }
     }
+    for (const obstacle of movingObstacles) {
+      const hitTime = segmentRectangleHit(
+        movement.startX,
+        movement.startY,
+        movement.endX,
+        movement.endY,
+        obstacle,
+        5
+      );
+      if (hitTime !== null && hitTime < firstHitTime) {
+        hitEnemy = null;
+        hitObstacle = true;
+        firstHitTime = hitTime;
+      }
+    }
 
     if (hitEnemy) {
       hitEnemy.health = Math.max(0, hitEnemy.health - LASER_DAMAGE);
@@ -892,6 +1081,10 @@ function updateProjectiles(delta) {
           ? "Level complete — all " + enemies.length + " enemies defeated."
           : hitEnemy.name + " disabled."
         : hitEnemy.name + " hit — " + hitEnemy.health + " hull remaining.";
+      continue;
+    }
+    if (hitObstacle) {
+      projectiles.splice(index, 1);
       continue;
     }
 
@@ -909,18 +1102,34 @@ function updateEnemyProjectiles(delta) {
     const movement = advanceProjectile(projectile, delta);
     projectile.lifetime -= delta;
 
-    if (
-      segmentCircleHit(
+    const playerHitTime = segmentCircleHit(
+      movement.startX,
+      movement.startY,
+      movement.endX,
+      movement.endY,
+      player.x,
+      player.y,
+      PLAYER_RADIUS + projectile.radius
+    );
+    const obstacleHit = movingObstacles.some(function (obstacle) {
+      const hitTime = segmentRectangleHit(
         movement.startX,
         movement.startY,
         movement.endX,
         movement.endY,
-        player.x,
-        player.y,
-        PLAYER_RADIUS + projectile.radius
-      ) !== null
-    ) {
+        obstacle,
+        projectile.radius
+      );
+      return hitTime !== null &&
+        (playerHitTime === null || hitTime < playerHitTime);
+    });
+
+    if (playerHitTime !== null && !obstacleHit) {
       applyPlayerDamage(projectile.damage);
+      enemyProjectiles.splice(index, 1);
+      continue;
+    }
+    if (obstacleHit) {
       enemyProjectiles.splice(index, 1);
       continue;
     }
@@ -991,6 +1200,41 @@ function segmentCircleHit(startX, startY, endX, endY, circleX, circleY, radius) 
   return hitTime >= 0 && hitTime <= 1 ? hitTime : null;
 }
 
+function segmentRectangleHit(startX, startY, endX, endY, rectangle, padding) {
+  const left = rectangle.x - padding;
+  const right = rectangle.x + rectangle.width + padding;
+  const top = rectangle.y - padding;
+  const bottom = rectangle.y + rectangle.height + padding;
+  const segmentX = endX - startX;
+  const segmentY = endY - startY;
+  let firstTime = 0;
+  let lastTime = 1;
+
+  if (segmentX === 0) {
+    if (startX < left || startX > right) return null;
+  } else {
+    let entry = (left - startX) / segmentX;
+    let exit = (right - startX) / segmentX;
+    if (entry > exit) [entry, exit] = [exit, entry];
+    firstTime = Math.max(firstTime, entry);
+    lastTime = Math.min(lastTime, exit);
+    if (firstTime > lastTime) return null;
+  }
+
+  if (segmentY === 0) {
+    if (startY < top || startY > bottom) return null;
+  } else {
+    let entry = (top - startY) / segmentY;
+    let exit = (bottom - startY) / segmentY;
+    if (entry > exit) [entry, exit] = [exit, entry];
+    firstTime = Math.max(firstTime, entry);
+    lastTime = Math.min(lastTime, exit);
+    if (firstTime > lastTime) return null;
+  }
+
+  return firstTime >= 0 && firstTime <= 1 ? firstTime : null;
+}
+
 function updateEnemyHealth(enemy) {
   const row = enemyHealthRows[enemy.type];
   row.text.textContent = enemy.health + " / " + enemy.maxHealth;
@@ -1012,6 +1256,8 @@ function updateDashHud() {
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
   drawHazards();
+  drawElectricZones();
+  drawMovingObstacles();
   for (const enemy of enemies) {
     if (!enemy.spawned) continue;
     if (!enemy.sprite.complete || enemy.sprite.naturalWidth === 0) continue;
@@ -1134,6 +1380,97 @@ function draw() {
   context.shadowBlur = 12;
   context.drawImage(playerSprite, -32, -32, 64, 64);
   context.restore();
+}
+
+function drawElectricZones() {
+  for (const zone of electricZones) {
+    const active = isHazardActive(zone);
+    const pulse = 0.75 + (Math.sin(elapsed * 10 + zone.phaseOffset) + 1) * 0.12;
+    context.save();
+    context.globalAlpha = active ? pulse : 0.62;
+    context.fillStyle = active
+      ? "rgba(71, 203, 255, 0.26)"
+      : "rgba(71, 203, 255, 0.07)";
+    context.strokeStyle = active ? "#75e9ff" : "#547e91";
+    context.lineWidth = active ? 2 : 1;
+    context.fillRect(zone.x, zone.y, zone.width, zone.height);
+    context.strokeRect(zone.x, zone.y, zone.width, zone.height);
+    context.beginPath();
+    context.rect(zone.x, zone.y, zone.width, zone.height);
+    context.clip();
+    context.beginPath();
+    for (let offset = -zone.height; offset < zone.width; offset += 18) {
+      context.moveTo(zone.x + offset, zone.y + zone.height);
+      context.lineTo(zone.x + offset + zone.height, zone.y);
+    }
+    context.stroke();
+    context.fillStyle = active ? "#b9f5ff" : "#789aab";
+    context.font = "700 9px Segoe UI, sans-serif";
+    context.textAlign = "center";
+    context.fillText(
+      active ? "ELECTRIC FLOOR LIVE" : "ELECTRIC FLOOR CHARGING",
+      zone.x + zone.width / 2,
+      zone.y + zone.height / 2 + 3
+    );
+    context.restore();
+  }
+}
+
+function drawMovingObstacles() {
+  for (const obstacle of movingObstacles) {
+    context.save();
+    context.setLineDash([6, 8]);
+    context.strokeStyle = "rgba(96, 220, 239, 0.22)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(
+      obstacle.fromX + obstacle.width / 2,
+      obstacle.fromY + obstacle.height / 2
+    );
+    context.lineTo(
+      obstacle.toX + obstacle.width / 2,
+      obstacle.toY + obstacle.height / 2
+    );
+    context.stroke();
+    context.setLineDash([]);
+    context.shadowColor = "#52d8ee";
+    context.shadowBlur = 14;
+    context.fillStyle = "rgba(12, 45, 59, 0.94)";
+    context.strokeStyle = "#69e4f3";
+    context.lineWidth = 2;
+    context.fillRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.width,
+      obstacle.height
+    );
+    context.strokeRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.width,
+      obstacle.height
+    );
+    context.shadowBlur = 0;
+    context.fillStyle = "#a9f3fb";
+    if (obstacle.width > obstacle.height) {
+      for (let x = obstacle.x + 12; x < obstacle.x + obstacle.width - 6; x += 22) {
+        context.fillRect(x, obstacle.y + 7, 9, 3);
+      }
+    } else {
+      for (let y = obstacle.y + 12; y < obstacle.y + obstacle.height - 6; y += 22) {
+        context.fillRect(obstacle.x + 7, y, 3, 9);
+      }
+    }
+    context.fillStyle = "#77a7b5";
+    context.font = "700 8px Segoe UI, sans-serif";
+    context.textAlign = "center";
+    context.fillText(
+      obstacle.label,
+      obstacle.x + obstacle.width / 2,
+      obstacle.y - 5
+    );
+    context.restore();
+  }
 }
 
 function drawHazards() {
