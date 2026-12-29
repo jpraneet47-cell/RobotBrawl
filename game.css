@@ -12,7 +12,7 @@
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   margin: 0;
   background:
@@ -194,6 +194,92 @@ h1 span {
   margin-left: 5px;
   color: #91b3c5;
   font-weight: 500;
+}
+
+.training-panel {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.7fr);
+  gap: 18px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #264153;
+  background: linear-gradient(120deg, rgb(15 34 47 / 94%), rgb(11 22 33 / 96%));
+}
+
+.training-briefing h2 {
+  margin: 4px 0 6px;
+  color: #dcebf4;
+  font: 700 16px/1.1 "Barlow Condensed", "Segoe UI", sans-serif;
+  letter-spacing: 1px;
+}
+
+.training-briefing > p:last-of-type {
+  margin: 0;
+  color: #8199a9;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.training-objective {
+  display: block;
+  margin-top: 9px;
+  color: #8fe6f2;
+  font: 600 8px "DM Mono", monospace;
+  letter-spacing: 0.45px;
+}
+
+.training-objective.complete {
+  color: #9de8b8;
+}
+
+.training-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-task {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid #203748;
+  background: rgb(7 17 26 / 54%);
+}
+
+.training-control {
+  flex: 0 0 42px;
+  color: #95dfea;
+  font: 600 8px "DM Mono", monospace;
+  text-align: center;
+}
+
+.training-task-copy {
+  min-width: 0;
+  color: #afc3cf;
+  font-size: 9px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.training-task-state {
+  margin-left: auto;
+  color: #70899a;
+  font: 500 7px "DM Mono", monospace;
+}
+
+.training-task.complete {
+  border-color: #285643;
+  background: rgb(19 55 42 / 38%);
+}
+
+.training-task.complete .training-task-state {
+  color: #8ee6b4;
 }
 
 .telemetry {
@@ -456,12 +542,24 @@ kbd {
     font-size: 17px;
   }
 
+  .training-panel {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    padding: 12px;
+  }
+
+  .training-tasks {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
   .sector-tag,
   .coord-readout {
     font-size: 8px;
   }
 
   .telemetry {
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -489,6 +587,13 @@ kbd {
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .key-guide {
+    max-width: 100%;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    row-gap: 8px;
   }
 }
 

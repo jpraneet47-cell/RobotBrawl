@@ -39,6 +39,14 @@ const shieldBar = document.getElementById("shield-bar");
 const shockwaveStatus = document.getElementById("shockwave-status");
 const shockwaveFill = document.getElementById("shockwave-fill");
 const shockwaveBar = document.getElementById("shockwave-bar");
+const trainingObjective = document.getElementById("training-objective");
+const trainingTasks = {
+  move: document.querySelector('[data-training-task="move"]'),
+  laser: document.querySelector('[data-training-task="laser"]'),
+  dash: document.querySelector('[data-training-task="dash"]'),
+  shield: document.querySelector('[data-training-task="shield"]'),
+  shockwave: document.querySelector('[data-training-task="shockwave"]')
+};
 
 if (!context) {
   throw new Error("Robot Brawl needs a browser with Canvas 2D support.");
@@ -88,12 +96,12 @@ const enemies = [
     radius: 22,
     health: 65,
     maxHealth: 65,
-    speed: 120,
+    speed: 65,
     behavior: "melee",
     meleeRange: PLAYER_RADIUS + 22 + 8,
-    attackDamage: 7,
-    attackInterval: 0.85,
-    attackCooldown: 0.5,
+    attackDamage: 4,
+    attackInterval: 1.75,
+    attackCooldown: 2.5,
     sprite: loadEnemySprite("scout")
   },
   {
@@ -104,12 +112,12 @@ const enemies = [
     radius: 34,
     health: 180,
     maxHealth: 180,
-    speed: 35,
+    speed: 20,
     behavior: "melee",
     meleeRange: PLAYER_RADIUS + 34 + 10,
-    attackDamage: 20,
-    attackInterval: 1.7,
-    attackCooldown: 1.1,
+    attackDamage: 8,
+    attackInterval: 2.8,
+    attackCooldown: 4.5,
     sprite: loadEnemySprite("tank")
   },
   {
@@ -120,14 +128,14 @@ const enemies = [
     radius: 27,
     health: 110,
     maxHealth: 110,
-    speed: 75,
+    speed: 40,
     behavior: "ranged",
     attackRange: 560,
     preferredMinRange: 230,
     preferredMaxRange: 350,
-    attackDamage: 10,
-    attackInterval: 1.8,
-    attackCooldown: 1.3,
+    attackDamage: 5,
+    attackInterval: 2.6,
+    attackCooldown: 3.5,
     strafeDirection: 1,
     strafeTimer: 1.7,
     sprite: loadEnemySprite("blaster")
@@ -151,7 +159,7 @@ const SHOCKWAVE_DAMAGE = 40;
 const SHOCKWAVE_RANGE = 190;
 const SHOCKWAVE_DURATION = 0.65;
 const SHOCKWAVE_COOLDOWN = 5;
-const ENEMY_PROJECTILE_SPEED = 300;
+const ENEMY_PROJECTILE_SPEED = 240;
 const ENEMY_PROJECTILE_LIFETIME = 3;
 
 function resizeCanvas() {
@@ -171,6 +179,25 @@ function resizeCanvas() {
 
 function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
+}
+
+function completeTrainingTask(taskName) {
+  const task = trainingTasks[taskName];
+  if (task.classList.contains("complete")) return;
+  task.classList.add("complete");
+  task.querySelector(".training-task-state").textContent = "DONE";
+}
+
+function updateTrainingObjective() {
+  const disabledCount = enemies.filter(function (enemy) {
+    return enemy.health <= 0;
+  }).length;
+  const objectiveComplete = disabledCount === enemies.length;
+  trainingObjective.textContent = objectiveComplete
+    ? "TRAINING COMPLETE · " + disabledCount + " / " + enemies.length + " ROBOTS"
+    : "MISSION: DISABLE ALL " + enemies.length + " ROBOTS · " +
+      disabledCount + " / " + enemies.length;
+  trainingObjective.classList.toggle("complete", objectiveComplete);
 }
 
 function getActiveMovementKey() {
@@ -215,6 +242,7 @@ function startDash() {
   player.angle = Math.atan2(direction.y, direction.x);
   player.dashTimer = DASH_DURATION;
   player.dashCooldown = DASH_COOLDOWN;
+  completeTrainingTask("dash");
   status.textContent = "Dash engaged.";
 }
 
@@ -231,6 +259,7 @@ function toggleShield() {
   }
 
   player.shieldTimer = SHIELD_DURATION;
+  completeTrainingTask("shield");
   status.textContent = "Energy shield online.";
 }
 
@@ -246,6 +275,7 @@ function triggerShockwave() {
     elapsed: 0
   });
   player.shockwaveCooldown = SHOCKWAVE_COOLDOWN;
+  completeTrainingTask("shockwave");
 
   let hits = 0;
   for (const enemy of enemies) {
@@ -267,7 +297,7 @@ function triggerShockwave() {
   }).length;
   status.textContent = hits > 0
     ? "Shockwave hit " + hits + (hits === 1 ? " enemy." : " enemies.") +
-      (activeEnemies === 0 ? " All enemies disabled." : "")
+      (activeEnemies === 0 ? " Training complete." : "")
     : activeEnemies > 0
       ? "Shockwave missed — enemies out of range."
       : "Shockwave deployed — no active targets.";
@@ -276,6 +306,7 @@ function triggerShockwave() {
 function update(delta) {
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
+  if (activeKey !== undefined) completeTrainingTask("move");
   const isDashing = player.dashTimer > 0;
   player.moving = isDashing || activeKey !== undefined;
 
@@ -593,6 +624,7 @@ function fireLaser() {
     lifetime: LASER_LIFETIME
   });
   lastLaserShot = elapsed;
+  completeTrainingTask("laser");
   status.textContent = "Laser blast fired.";
 }
 
@@ -626,7 +658,9 @@ function updateProjectiles(delta) {
       updateEnemyHealth(hitEnemy);
       projectiles.splice(index, 1);
       status.textContent = hitEnemy.health === 0
-        ? hitEnemy.name + " disabled."
+        ? enemies.every(function (enemy) { return enemy.health <= 0; })
+          ? "Training complete — all three robots disabled."
+          : hitEnemy.name + " disabled."
         : hitEnemy.name + " hit — " + hitEnemy.health + " hull remaining.";
       continue;
     }
@@ -732,6 +766,7 @@ function updateEnemyHealth(enemy) {
   row.text.textContent = enemy.health + " / " + enemy.maxHealth;
   row.fill.style.width = (enemy.health / enemy.maxHealth) * 100 + "%";
   row.bar.setAttribute("aria-valuenow", String(enemy.health));
+  updateTrainingObjective();
 }
 
 function updateDashHud() {

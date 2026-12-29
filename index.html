@@ -24,8 +24,8 @@
       <section class="combat-panel" aria-label="Robot Brawl combat arena">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">Training sector</p>
-            <h2>COMBAT TRAINING</h2>
+            <p class="eyebrow">Low-hazard training sector</p>
+            <h2>TRAINING SIMULATION</h2>
           </div>
           <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
         </div>
@@ -44,6 +44,42 @@
         </div>
       </section>
 
+      <section class="training-panel" aria-labelledby="training-title">
+        <div class="training-briefing">
+          <p class="eyebrow">Practice at your pace</p>
+          <h2 id="training-title">TRAINING CHECKLIST</h2>
+          <p>Try each control while the slower training bots give you time to react.</p>
+          <strong id="training-objective" aria-live="polite">MISSION: DISABLE ALL 3 ROBOTS · 0 / 3</strong>
+        </div>
+        <ul class="training-tasks" aria-label="Training controls to practice">
+          <li class="training-task" data-training-task="move">
+            <span class="training-control">WASD</span>
+            <span class="training-task-copy">Move and steer</span>
+            <b class="training-task-state">TRY</b>
+          </li>
+          <li class="training-task" data-training-task="laser">
+            <span class="training-control">SPACE</span>
+            <span class="training-task-copy">Fire a laser</span>
+            <b class="training-task-state">TRY</b>
+          </li>
+          <li class="training-task" data-training-task="dash">
+            <span class="training-control">SHIFT</span>
+            <span class="training-task-copy">Dash to reposition</span>
+            <b class="training-task-state">TRY</b>
+          </li>
+          <li class="training-task" data-training-task="shield">
+            <span class="training-control">Q</span>
+            <span class="training-task-copy">Activate your shield</span>
+            <b class="training-task-state">TRY</b>
+          </li>
+          <li class="training-task" data-training-task="shockwave">
+            <span class="training-control">E</span>
+            <span class="training-task-copy">Release a shockwave</span>
+            <b class="training-task-state">TRY</b>
+          </li>
+        </ul>
+      </section>
+
       <section class="telemetry" aria-label="Player robot status">
         <div class="telemetry-card health-card">
           <div class="telemetry-label"><span>HULL INTEGRITY</span><span id="health-value">100 / 100</span></div>
@@ -55,15 +91,15 @@
           <span class="telemetry-label">ENEMY UNITS</span>
           <div class="enemy-health-list">
             <div class="enemy-health-row scout-row">
-              <div class="enemy-health-label"><span>SCOUT <small>120 U/S</small></span><b id="scout-health-value">65 / 65</b></div>
+              <div class="enemy-health-label"><span>SCOUT <small>65 U/S</small></span><b id="scout-health-value">65 / 65</b></div>
               <div class="health-track" id="scout-health-bar" role="progressbar" aria-label="Scout health" aria-valuemin="0" aria-valuemax="65" aria-valuenow="65"><span id="scout-health-fill"></span></div>
             </div>
             <div class="enemy-health-row tank-row">
-              <div class="enemy-health-label"><span>TANK <small>35 U/S</small></span><b id="tank-health-value">180 / 180</b></div>
+              <div class="enemy-health-label"><span>TANK <small>20 U/S</small></span><b id="tank-health-value">180 / 180</b></div>
               <div class="health-track" id="tank-health-bar" role="progressbar" aria-label="Tank health" aria-valuemin="0" aria-valuemax="180" aria-valuenow="180"><span id="tank-health-fill"></span></div>
             </div>
             <div class="enemy-health-row blaster-row">
-              <div class="enemy-health-label"><span>BLASTER <small>75 U/S</small></span><b id="blaster-health-value">110 / 110</b></div>
+              <div class="enemy-health-label"><span>BLASTER <small>40 U/S</small></span><b id="blaster-health-value">110 / 110</b></div>
               <div class="health-track" id="blaster-health-bar" role="progressbar" aria-label="Blaster health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="110"><span id="blaster-health-fill"></span></div>
             </div>
           </div>
