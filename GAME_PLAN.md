@@ -147,3 +147,9 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Single-hit effects:** A shockwave damages targets once when triggered; its visual duration does not apply additional damage. Projectiles are consumed on impact.
 - **Ability combinations:** A visible combo tip encourages repositioning with dash, shielding through attacks, then firing and using shockwaves at close range.
 - **Validation:** Exercise all four abilities in Training and Level 2, checking their HUD state, duration, cooldown blocking, and damage limits.
+
+## Phase 18: Combat status HUD
+
+- **Player and timer:** Keep current hull health and remaining countdown visible during play.
+- **Level indicator:** Label Training as Level 1 and Challenge as Level 2.
+- **Mission counters:** Display enemies left and score in the HUD; award 100 points once per defeated enemy and update both counters immediately.

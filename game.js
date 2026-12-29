@@ -58,6 +58,8 @@ const laserFill = document.getElementById("laser-fill");
 const laserBar = document.getElementById("laser-bar");
 const timerValue = document.getElementById("timer-value");
 const trainingObjective = document.getElementById("training-objective");
+const scoreValue = document.getElementById("score-value");
+const remainingEnemiesValue = document.getElementById("remaining-enemies");
 const arenaSubtitle = document.getElementById("arena-subtitle");
 const arenaTitle = document.getElementById("arena-title");
 const trainingTitle = document.getElementById("training-title");
@@ -103,6 +105,7 @@ const keys = new Set();
 const projectiles = [];
 const enemyProjectiles = [];
 const shockwaves = [];
+const scoredEnemies = new Set();
 const player = {
   x: 260,
   y: 300,
@@ -347,8 +350,10 @@ let lastFrame = 0;
 let elapsed = 0;
 let lastLaserShot = -Infinity;
 let timeRemaining = challengeMode ? 90 : 120;
+let currentScore = 0;
 let gameState = "running";
 
+const SCORE_PER_ENEMY = 100;
 const LASER_SPEED = 620;
 const LASER_DAMAGE = 25;
 const LASER_COOLDOWN = 0.35;
@@ -414,6 +419,15 @@ function updateTrainingObjective() {
         : "Level complete — all " + enemies.length + " robots defeated."
     );
   }
+}
+
+function updateMissionCounters() {
+  scoreValue.textContent = String(currentScore).padStart(6, "0");
+  remainingEnemiesValue.textContent = String(
+    enemies.filter(function (enemy) {
+      return enemy.health > 0;
+    }).length
+  );
 }
 
 function finishLevel(result, message) {
@@ -1280,6 +1294,11 @@ function segmentRectangleHit(startX, startY, endX, endY, rectangle, padding) {
 }
 
 function updateEnemyHealth(enemy) {
+  if (enemy.health <= 0 && !scoredEnemies.has(enemy)) {
+    scoredEnemies.add(enemy);
+    currentScore += SCORE_PER_ENEMY;
+  }
+  updateMissionCounters();
   const row = enemyHealthRows[enemy.type];
   row.text.textContent = enemy.health + " / " + enemy.maxHealth;
   row.fill.style.width = (enemy.health / enemy.maxHealth) * 100 + "%";

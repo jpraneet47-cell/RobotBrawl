@@ -30,7 +30,7 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow" id="arena-subtitle">Low-hazard training sector</p>
-            <h2 id="arena-title">TRAINING SIMULATION</h2>
+            <h2 id="arena-title">LEVEL 1 · TRAINING</h2>
           </div>
           <div class="arena-meta">
             <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
@@ -101,6 +101,16 @@
         </div>
         <div class="telemetry-card enemy-card">
           <span class="telemetry-label">ENEMY UNITS</span>
+          <div class="enemy-mission-stats" role="group" aria-label="Mission counters">
+            <div class="enemy-mission-stat">
+              <span>ENEMIES LEFT</span>
+              <strong id="remaining-enemies" aria-live="polite">3</strong>
+            </div>
+            <div class="enemy-mission-stat">
+              <span>SCORE</span>
+              <strong id="score-value" aria-live="polite">000000</strong>
+            </div>
+          </div>
           <div class="enemy-health-list">
             <div class="enemy-health-row scout-row">
               <div class="enemy-health-label"><span>SCOUT <small id="scout-deployment-state">ACTIVE</small></span><b id="scout-health-value">65 / 65</b></div>

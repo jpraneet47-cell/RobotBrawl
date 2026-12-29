@@ -412,6 +412,37 @@ h1 span {
   box-shadow: 0 0 10px rgb(76 222 208 / 38%);
 }
 
+.enemy-mission-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+  padding: 6px 0;
+  border-top: 1px solid #203544;
+  border-bottom: 1px solid #203544;
+}
+
+.enemy-mission-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.enemy-mission-stat span {
+  color: #718b9c;
+  font: 500 7px "DM Mono", monospace;
+  letter-spacing: 0.4px;
+}
+
+.enemy-mission-stats .enemy-mission-stat strong {
+  display: block;
+  margin: 0;
+  color: #b7eef4;
+  font: 700 10px "DM Mono", monospace;
+  letter-spacing: 0;
+}
+
 .enemy-health-list {
   display: grid;
   gap: 7px;
