@@ -117,3 +117,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Enemy deployment:** The Scout deploys at the start, the Tank at 20 seconds, and the Blaster at 40 seconds. Inbound and active states appear in the enemy HUD.
 - **Ability cooldowns:** The HUD shows recharge status for the laser, dash, shield, and shockwave.
 - **Level completion:** The level completes only after all three deployed enemies are defeated.
+
+## Phase 14: Challenge arena
+
+- **Mode selection:** Training remains available; Challenge loads a separate, higher-pressure arena setup.
+- **Stronger enemy:** Challenge adds the armored [Titan sprite](./assets/titan-bot.svg) with 230 HP and 16-damage melee attacks, alongside stronger Scout, Tank, and Blaster variants.
+- **Environmental hazards:** Two pulsing arc fields alternate between charging and live states. A live field deals 8 damage every 1.2 seconds to a player inside; the shield blocks a pulse.
+- **Attack pressure:** Challenge enemies move and attack faster and deal more damage than their training counterparts; they deploy at 0, 14, 28, and 42 seconds.
+- **Tactics and objective:** Dash out of live fields, time the shield for hazard or enemy attacks, and use the shockwave when enemies close in. Defeat all four enemies before the 120-second timer expires.

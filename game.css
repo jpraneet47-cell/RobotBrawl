@@ -42,6 +42,35 @@ body {
   margin-bottom: 24px;
 }
 
+.mode-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mode-switch a {
+  padding: 7px 10px;
+  border: 1px solid #253b4c;
+  background: rgb(12 23 34 / 86%);
+  color: #7893a4;
+  font: 500 8px "DM Mono", monospace;
+  letter-spacing: 0.8px;
+  text-decoration: none;
+}
+
+.mode-switch a:hover,
+.mode-switch a:focus-visible {
+  border-color: #3b8191;
+  color: #d3faff;
+}
+
+.mode-switch a[aria-current="page"] {
+  border-color: #35bad2;
+  background: rgb(29 86 100 / 42%);
+  color: #9deefa;
+}
+
 .brand {
   justify-content: flex-start;
   gap: 13px;
@@ -410,6 +439,18 @@ h1 span {
   background: linear-gradient(90deg, #b274e8, #e2c4ff);
 }
 
+.titan-row .health-track span {
+  background: linear-gradient(90deg, #e5554c, #ffc17a);
+}
+
+body[data-mode="training"] .titan-row {
+  display: none;
+}
+
+body[data-mode="challenge"] .training-tasks {
+  display: none;
+}
+
 .laser-readout,
 .dash-readout,
 .shield-readout,
@@ -428,10 +469,6 @@ h1 span {
   color: #7ddded;
   font: 500 8px Consolas, monospace;
   letter-spacing: 0.4px;
-}
-
-.laser-readout > span {
-  color: #7ddded;
 }
 
 .laser-track,
@@ -565,6 +602,10 @@ kbd {
 
   .topbar {
     margin-bottom: 17px;
+  }
+
+  .mode-switch {
+    margin-bottom: 8px;
   }
 
   .brand-mark {

@@ -5,6 +5,10 @@ const HEIGHT = 600;
 const SPEED = 220;
 const PLAYER_RADIUS = 26;
 const WALLS = { left: 58, right: 902, top: 67, bottom: 533 };
+const challengeMode =
+  new URLSearchParams(window.location.search).get("mode") === "challenge";
+
+document.body.dataset.mode = challengeMode ? "challenge" : "training";
 
 const arenaFrame = document.getElementById("arena");
 const canvas = document.getElementById("game-canvas");
@@ -28,6 +32,11 @@ const enemyHealthRows = {
     text: document.getElementById("blaster-health-value"),
     fill: document.getElementById("blaster-health-fill"),
     bar: document.getElementById("blaster-health-bar")
+  },
+  titan: {
+    text: document.getElementById("titan-health-value"),
+    fill: document.getElementById("titan-health-fill"),
+    bar: document.getElementById("titan-health-bar")
   }
 };
 const dashStatus = document.getElementById("dash-status");
@@ -44,10 +53,18 @@ const laserFill = document.getElementById("laser-fill");
 const laserBar = document.getElementById("laser-bar");
 const timerValue = document.getElementById("timer-value");
 const trainingObjective = document.getElementById("training-objective");
+const arenaSubtitle = document.getElementById("arena-subtitle");
+const arenaTitle = document.getElementById("arena-title");
+const trainingTitle = document.getElementById("training-title");
+const trainingDescription = document.getElementById("training-description");
+const briefingEyebrow = document.querySelector(".training-briefing .eyebrow");
+const trainingModeLink = document.getElementById("training-mode-link");
+const challengeModeLink = document.getElementById("challenge-mode-link");
 const enemyDeploymentStates = {
   scout: document.getElementById("scout-deployment-state"),
   tank: document.getElementById("tank-deployment-state"),
-  blaster: document.getElementById("blaster-deployment-state")
+  blaster: document.getElementById("blaster-deployment-state"),
+  titan: document.getElementById("titan-deployment-state")
 };
 const trainingTasks = {
   move: document.querySelector('[data-training-task="move"]'),
@@ -157,6 +174,94 @@ const enemies = [
   }
 ];
 
+if (challengeMode) {
+  const challengeStats = {
+    scout: {
+      speed: 105,
+      attackDamage: 7,
+      attackInterval: 1.15,
+      attackCooldown: 1.2,
+      spawnAt: 0
+    },
+    tank: {
+      speed: 38,
+      attackDamage: 16,
+      attackInterval: 1.5,
+      attackCooldown: 2.1,
+      spawnAt: 14
+    },
+    blaster: {
+      speed: 68,
+      attackDamage: 9,
+      attackInterval: 1.35,
+      attackCooldown: 2.1,
+      spawnAt: 28
+    }
+  };
+  for (const enemy of enemies) {
+    const stats = challengeStats[enemy.type];
+    enemy.speed = stats.speed;
+    enemy.attackDamage = stats.attackDamage;
+    enemy.attackInterval = stats.attackInterval;
+    enemy.attackCooldown = stats.attackCooldown;
+    enemy.spawnAt = stats.spawnAt;
+    enemy.spawned = enemy.type === "scout";
+  }
+  enemies.push({
+    type: "titan",
+    name: "Titan",
+    x: 790,
+    y: 380,
+    radius: 38,
+    health: 230,
+    maxHealth: 230,
+    spawned: false,
+    spawnAt: 42,
+    speed: 46,
+    behavior: "melee",
+    meleeRange: PLAYER_RADIUS + 38 + 8,
+    attackDamage: 16,
+    attackInterval: 1.5,
+    attackCooldown: 2.5,
+    sprite: loadEnemySprite("titan")
+  });
+  arenaSubtitle.textContent = "Hazard sector · elevated threat";
+  arenaTitle.textContent = "CHALLENGE ARENA";
+  trainingTitle.textContent = "CHALLENGE TACTICS";
+  briefingEyebrow.textContent = "Combat briefing";
+  trainingDescription.textContent =
+    "Focus fire with lasers, dash clear of live fields, " +
+    "shield through danger, and shockwave clustered bots.";
+}
+
+const activeModeLink = challengeMode ? challengeModeLink : trainingModeLink;
+activeModeLink.setAttribute("aria-current", "page");
+
+const hazards = challengeMode
+  ? [
+      {
+        x: 430,
+        y: 205,
+        radius: 56,
+        phaseOffset: 0,
+        period: 8,
+        activeDuration: 3.2,
+        damage: 8,
+        cooldown: 0
+      },
+      {
+        x: 535,
+        y: 405,
+        radius: 52,
+        phaseOffset: 4,
+        period: 8,
+        activeDuration: 3.2,
+        damage: 8,
+        cooldown: 0
+      }
+    ]
+  : [];
+
 let lastFrame = 0;
 let elapsed = 0;
 let lastLaserShot = -Infinity;
@@ -213,12 +318,17 @@ function updateTrainingObjective() {
     return enemy.spawned && enemy.health <= 0;
   });
   trainingObjective.textContent = objectiveComplete
-    ? "LEVEL COMPLETE · " + disabledCount + " / " + enemies.length + " ROBOTS"
-    : "MISSION: DISABLE ALL " + enemies.length + " ROBOTS · " +
+    ? "LEVEL COMPLETE · " + disabledCount + " / " + enemies.length +
+      (challengeMode ? " ENEMIES" : " ROBOTS")
+    : "MISSION: " + (challengeMode ? "DEFEAT ALL " : "DISABLE ALL ") +
+      enemies.length + (challengeMode ? " ENEMIES · " : " ROBOTS · ") +
       disabledCount + " / " + enemies.length;
   trainingObjective.classList.toggle("complete", objectiveComplete);
   if (objectiveComplete && gameState === "running") {
-    finishLevel("complete", "Level complete — all three robots disabled.");
+    finishLevel(
+      "complete",
+      "Level complete — all " + enemies.length + " enemies defeated."
+    );
   }
 }
 
@@ -374,7 +484,7 @@ function triggerShockwave() {
     return enemy.spawned && enemy.health > 0;
   }).length;
   status.textContent = gameState === "complete"
-    ? "Level complete — all three robots disabled."
+    ? "Level complete — all " + enemies.length + " enemies defeated."
     : hits > 0
       ? "Shockwave hit " + hits + (hits === 1 ? " enemy." : " enemies.")
       : activeEnemies > 0
@@ -432,6 +542,8 @@ function update(delta) {
 
   updateEnemies(delta);
   resolveRobotCollisions();
+  updateEnvironmentalHazards(delta);
+  if (gameState !== "running") return;
   updateEnemyAttacks();
   if (gameState !== "running") return;
 
@@ -481,6 +593,26 @@ function updateEnemies(delta) {
     }
 
     moveEnemy(enemy, directionX, directionY, delta);
+  }
+}
+
+function isHazardActive(hazard) {
+  return (elapsed + hazard.phaseOffset) % hazard.period < hazard.activeDuration;
+}
+
+function updateEnvironmentalHazards(delta) {
+  for (const hazard of hazards) {
+    hazard.cooldown = Math.max(0, hazard.cooldown - delta);
+    if (
+      isHazardActive(hazard) &&
+      hazard.cooldown === 0 &&
+      Math.hypot(player.x - hazard.x, player.y - hazard.y) <=
+        hazard.radius + PLAYER_RADIUS
+    ) {
+      applyPlayerDamage(hazard.damage);
+      hazard.cooldown = 1.2;
+      if (gameState !== "running") return;
+    }
   }
 }
 
@@ -757,7 +889,7 @@ function updateProjectiles(delta) {
       projectiles.splice(index, 1);
       status.textContent = hitEnemy.health === 0
         ? gameState === "complete"
-          ? "Level complete — all three robots disabled."
+          ? "Level complete — all " + enemies.length + " enemies defeated."
           : hitEnemy.name + " disabled."
         : hitEnemy.name + " hit — " + hitEnemy.health + " hull remaining.";
       continue;
@@ -879,6 +1011,7 @@ function updateDashHud() {
 
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
+  drawHazards();
   for (const enemy of enemies) {
     if (!enemy.spawned) continue;
     if (!enemy.sprite.complete || enemy.sprite.naturalWidth === 0) continue;
@@ -1001,6 +1134,45 @@ function draw() {
   context.shadowBlur = 12;
   context.drawImage(playerSprite, -32, -32, 64, 64);
   context.restore();
+}
+
+function drawHazards() {
+  for (const hazard of hazards) {
+    const active = isHazardActive(hazard);
+    const pulse = 0.7 + (Math.sin(elapsed * 8 + hazard.phaseOffset) + 1) * 0.15;
+    context.save();
+    context.globalAlpha = active ? pulse : 0.55;
+    context.fillStyle = active
+      ? "rgba(255, 75, 58, 0.24)"
+      : "rgba(245, 160, 82, 0.07)";
+    context.strokeStyle = active ? "#ff775e" : "#b58b62";
+    context.lineWidth = active ? 3 : 2;
+    context.beginPath();
+    context.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.setLineDash(active ? [] : [7, 7]);
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(
+      hazard.x,
+      hazard.y,
+      hazard.radius + PLAYER_RADIUS,
+      0,
+      Math.PI * 2
+    );
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = active ? "#ffb298" : "#d3ad80";
+    context.font = "700 10px Segoe UI, sans-serif";
+    context.textAlign = "center";
+    context.fillText(
+      active ? "ARC FIELD LIVE" : "ARC FIELD CHARGING",
+      hazard.x,
+      hazard.y + hazard.radius + 24
+    );
+    context.restore();
+  }
 }
 
 function frame(timestamp) {

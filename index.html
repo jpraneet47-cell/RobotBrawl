@@ -21,11 +21,16 @@
         <div class="status-chip"><span aria-hidden="true"></span> SYSTEM ONLINE</div>
       </header>
 
+      <nav class="mode-switch" aria-label="Arena mode">
+        <a id="training-mode-link" href="?mode=training">TRAINING</a>
+        <a id="challenge-mode-link" href="?mode=challenge">CHALLENGE</a>
+      </nav>
+
       <section class="combat-panel" aria-label="Robot Brawl combat arena">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">Low-hazard training sector</p>
-            <h2>TRAINING SIMULATION</h2>
+            <p class="eyebrow" id="arena-subtitle">Low-hazard training sector</p>
+            <h2 id="arena-title">TRAINING SIMULATION</h2>
           </div>
           <div class="arena-meta">
             <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
@@ -54,7 +59,7 @@
         <div class="training-briefing">
           <p class="eyebrow">Practice at your pace</p>
           <h2 id="training-title">TRAINING CHECKLIST</h2>
-          <p>Try each control while the slower training bots give you time to react.</p>
+          <p id="training-description">Try each control while the slower training bots give you time to react.</p>
           <strong id="training-objective" aria-live="polite">MISSION: DISABLE ALL 3 ROBOTS · 0 / 3</strong>
         </div>
         <ul class="training-tasks" aria-label="Training controls to practice">
@@ -107,6 +112,10 @@
             <div class="enemy-health-row blaster-row">
               <div class="enemy-health-label"><span>BLASTER <small id="blaster-deployment-state">INBOUND 0:40</small></span><b id="blaster-health-value">110 / 110</b></div>
               <div class="health-track" id="blaster-health-bar" role="progressbar" aria-label="Blaster health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="110"><span id="blaster-health-fill"></span></div>
+            </div>
+            <div class="enemy-health-row titan-row">
+              <div class="enemy-health-label"><span>TITAN <small id="titan-deployment-state">CHALLENGE ONLY</small></span><b id="titan-health-value">230 / 230</b></div>
+              <div class="health-track" id="titan-health-bar" role="progressbar" aria-label="Titan health" aria-valuemin="0" aria-valuemax="230" aria-valuenow="230"><span id="titan-health-fill"></span></div>
             </div>
           </div>
         </div>
