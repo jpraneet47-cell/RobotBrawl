@@ -161,3 +161,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Shield:** Animate activation and blocked-hit rings around the player.
 - **Shockwave:** Pair the expanding shockwave with a brief screen flash and subtle shake.
 - **Combat audio:** Synthesize short laser, dash, impact, explosion, shield, and shockwave sounds after the first gameplay key press, respecting browser audio activation rules.
+
+## Phase 20: End-of-run screens
+
+- **Victory:** Show a victory overlay when every enemy is defeated.
+- **Game over:** Show a failure overlay when player health reaches zero or the countdown expires.
+- **Final score:** Include the completed run's score on either end screen.
+- **Restart:** Provide a focused restart button that reloads the same mode with fresh health, timer, enemies, and score.

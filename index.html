@@ -46,6 +46,18 @@
           <canvas id="game-canvas" width="960" height="600" aria-label="Move with W, A, S, D or arrow keys. Press Space to fire, Shift to dash, Q for shield, or E for a circular shockwave.">
             Your browser does not support the canvas element.
           </canvas>
+          <div class="endgame-overlay" id="endgame-overlay" hidden role="status" aria-live="assertive">
+            <div class="endgame-card">
+              <p class="eyebrow" id="endgame-level">LEVEL 1</p>
+              <h3 class="endgame-title" id="endgame-title">GAME OVER</h3>
+              <p id="endgame-message"></p>
+              <div class="endgame-final-score">
+                <span>FINAL SCORE</span>
+                <strong id="endgame-score">000000</strong>
+              </div>
+              <button id="restart-button" type="button">RESTART RUN</button>
+            </div>
+          </div>
         </div>
 
         <div class="arena-status">

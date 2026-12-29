@@ -227,6 +227,88 @@ h1 span {
   touch-action: none;
 }
 
+.endgame-overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 16px;
+  background: rgb(3 10 17 / 82%);
+  backdrop-filter: blur(4px);
+  text-align: center;
+}
+
+.endgame-overlay:not([hidden]) {
+  display: grid;
+}
+
+.endgame-card {
+  width: min(100%, 340px);
+  padding: 22px 24px;
+  border: 1px solid #367187;
+  background: linear-gradient(145deg, rgb(13 31 43 / 98%), rgb(7 17 26 / 98%));
+  box-shadow: 0 0 32px rgb(52 192 221 / 18%), inset 0 0 24px rgb(50 153 184 / 7%);
+}
+
+.endgame-card .eyebrow {
+  margin-bottom: 6px;
+}
+
+.endgame-title {
+  margin: 0;
+  color: #ff9a7c;
+  font: 800 30px/1 "Barlow Condensed", "Segoe UI", sans-serif;
+  letter-spacing: 2px;
+}
+
+.endgame-title.victory {
+  color: #96efbd;
+}
+
+.endgame-card > p:not(.eyebrow) {
+  margin: 10px 0 0;
+  color: #a8bdc9;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.endgame-final-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 9px 0;
+  border-top: 1px solid #244150;
+  border-bottom: 1px solid #244150;
+  color: #7794a5;
+  font: 600 9px "DM Mono", monospace;
+  letter-spacing: 0.8px;
+}
+
+.endgame-final-score strong {
+  color: #b7f4fb;
+  font: 700 16px "DM Mono", monospace;
+}
+
+#restart-button {
+  margin-top: 16px;
+  padding: 10px 18px;
+  border: 1px solid #4ac9de;
+  background: linear-gradient(135deg, #123f53, #102d3c);
+  color: #d3faff;
+  font: 700 10px "DM Mono", monospace;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+#restart-button:hover,
+#restart-button:focus-visible {
+  outline: 2px solid #9af4ff;
+  outline-offset: 3px;
+  background: #18536a;
+}
+
 .arena-status {
   min-height: 36px;
   justify-content: flex-start;

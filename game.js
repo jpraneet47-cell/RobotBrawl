@@ -60,6 +60,12 @@ const timerValue = document.getElementById("timer-value");
 const trainingObjective = document.getElementById("training-objective");
 const scoreValue = document.getElementById("score-value");
 const remainingEnemiesValue = document.getElementById("remaining-enemies");
+const endgameOverlay = document.getElementById("endgame-overlay");
+const endgameLevel = document.getElementById("endgame-level");
+const endgameTitle = document.getElementById("endgame-title");
+const endgameMessage = document.getElementById("endgame-message");
+const endgameScore = document.getElementById("endgame-score");
+const restartButton = document.getElementById("restart-button");
 const arenaSubtitle = document.getElementById("arena-subtitle");
 const arenaTitle = document.getElementById("arena-title");
 const trainingTitle = document.getElementById("training-title");
@@ -523,6 +529,7 @@ function updateMissionCounters() {
 }
 
 function finishLevel(result, message) {
+  if (gameState !== "running") return;
   gameState = result;
   keys.clear();
   player.moving = false;
@@ -530,6 +537,13 @@ function finishLevel(result, message) {
   projectiles.length = 0;
   enemyProjectiles.length = 0;
   status.textContent = message;
+  endgameLevel.textContent = challengeMode ? "LEVEL 2" : "LEVEL 1";
+  endgameTitle.textContent = result === "complete" ? "VICTORY" : "GAME OVER";
+  endgameTitle.classList.toggle("victory", result === "complete");
+  endgameMessage.textContent = message;
+  endgameScore.textContent = String(currentScore).padStart(6, "0");
+  endgameOverlay.hidden = false;
+  restartButton.focus();
 }
 
 function formatTime(seconds) {
@@ -1837,9 +1851,8 @@ function getInputKey(event) {
 
 window.addEventListener("keydown", function (event) {
   const key = getInputKey(event);
-  if (!gameKeys.has(key)) return;
+  if (!gameKeys.has(key) || gameState !== "running") return;
   event.preventDefault();
-  if (gameState !== "running") return;
   unlockAudio();
   if (keys.size === 0) {
     status.textContent = key === "Space" ? "Laser systems active." :
@@ -1849,6 +1862,10 @@ window.addEventListener("keydown", function (event) {
   if (key === "Shift" && !event.repeat) startDash();
   if (key === "q" && !event.repeat) toggleShield();
   if (key === "e" && !event.repeat) triggerShockwave();
+});
+
+restartButton.addEventListener("click", function () {
+  window.location.reload();
 });
 
 window.addEventListener("keyup", function (event) {
