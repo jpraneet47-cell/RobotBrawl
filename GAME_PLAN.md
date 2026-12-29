@@ -35,3 +35,12 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Floor:** Dark metal panels with a subtle luminous grid and restrained cyan detailing provide a futuristic surface without competing with combat effects.
 - **Spawn locations:** The player starts on the left side, and the enemy starts opposite on the right, each inset from the wall. Their distinct cyan and amber markers make the starting sides immediately recognizable.
 - **Environment asset:** [assets/arena.svg](./assets/arena.svg) is a scalable, self-contained arena layout mockup.
+
+## Phase 3: Player robot
+
+- **Sprite:** [assets/player-robot.svg](./assets/player-robot.svg) is the cyan PR-01 combat robot, drawn as a scalable vector sprite.
+- **Directional movement:** WASD and arrow keys move the robot in eight directions. It turns toward its travel direction, with a bob and pulsing exhaust while moving. Diagonal movement is normalized to avoid a speed advantage.
+- **Health:** The robot starts at 100 / 100 hull integrity, shown in the telemetry HUD. Damage is not applied until combat is added in a later phase.
+- **Movement speed:** 220 arena units per second.
+- **Collision:** The robot uses a 26-unit collision radius. Its center is clamped inside the arena's inner wall bounds, so its body cannot pass through the perimeter.
+- **Playable prototype:** Open [index.html](./index.html) in a modern browser to run the movement prototype.

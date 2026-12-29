@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07111b">
+    <title>Robot Brawl</title>
+    <link rel="stylesheet" href="game.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">RB</span>
+          <div>
+            <p class="eyebrow">Combat simulator // 01</p>
+            <h1>ROBOT <span>BRAWL</span></h1>
+          </div>
+        </div>
+        <div class="status-chip"><span aria-hidden="true"></span> SYSTEM ONLINE</div>
+      </header>
+
+      <section class="combat-panel" aria-label="Robot Brawl player movement arena">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Training sector</p>
+            <h2>PLAYER CALIBRATION</h2>
+          </div>
+          <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
+        </div>
+
+        <div class="arena-frame" id="arena">
+          <img class="arena-art" src="assets/arena.svg" alt="" draggable="false">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Use WASD or arrow keys to move the player robot around the arena">
+            Your browser does not support the canvas element.
+          </canvas>
+        </div>
+
+        <div class="arena-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <p id="game-status" role="status" aria-live="polite">Arena ready — move your robot to calibrate.</p>
+          <span class="coord-readout">PLAYER UNIT <b>PR-01</b></span>
+        </div>
+      </section>
+
+      <section class="telemetry" aria-label="Player robot status">
+        <div class="telemetry-card health-card">
+          <div class="telemetry-label"><span>HULL INTEGRITY</span><span id="health-value">100 / 100</span></div>
+          <div class="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="health-fill"></span>
+          </div>
+        </div>
+        <div class="telemetry-card">
+          <span class="telemetry-label">MOVE SPEED</span>
+          <strong>220 <small>UNITS / SEC</small></strong>
+        </div>
+        <div class="telemetry-card">
+          <span class="telemetry-label">COLLISION MODE</span>
+          <strong><i class="live-dot" aria-hidden="true"></i> WALL-LOCK</strong>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div>
+          <p class="eyebrow">Movement controls</p>
+          <p class="control-copy">Pilot the unit around the arena. It cannot pass through the perimeter walls.</p>
+        </div>
+        <div class="key-guide" aria-label="Move with W A S D or arrow keys">
+          <span class="key-cluster" aria-hidden="true">
+            <kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          </span>
+          <b>OR</b>
+          <span class="arrow-keys" aria-hidden="true"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
