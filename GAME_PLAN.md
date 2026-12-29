@@ -176,3 +176,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Level progression:** Training deployed at 0, 20, and 40 seconds and completed at 300 points; Level 2 deployed all five robots by 40 seconds and completed at 500 points.
 - **Shifting hazards:** Electric grids alternated at 0 and 3.5 seconds; arc fields alternated at 0 and 4 seconds. Shield protection and grid damage cooldown were verified.
 - **Rendering and counters:** Canvas dimensions and robot sprites loaded; health, score, remaining enemies, and end screens updated correctly. No browser runtime errors or reproducible gameplay/rendering defects were found.
+
+## Phase 22: Integration and delivery
+
+- **Integrated modes:** Level 1 Training and Level 2 Challenge launch with their own timers, enemy waves, objectives, and hazards.
+- **Performance:** Training skips the moving-obstacle solver when its obstacle list is empty; Challenge retains moving-barrier collision handling.
+- **Final validation:** Training victory reached 300 points; Level 2 victory reached 500. Health-loss and timeout screens, final scores, and same-mode restarts were verified. The browser reported about 61 frames per second during the final run, with no JavaScript errors.
+- **Launch:** Open `index.html` in a modern browser. The game uses local HTML, CSS, JavaScript, and SVG assets and requires no build step or external dependencies.

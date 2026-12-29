@@ -763,8 +763,12 @@ function update(delta) {
   updateShockwaveHud();
 
   updateEnemies(delta);
-  for (let pass = 0; pass < 2; pass += 1) {
-    resolveMovingObstacleCollisions();
+  if (movingObstacles.length > 0) {
+    for (let pass = 0; pass < 2; pass += 1) {
+      resolveMovingObstacleCollisions();
+      resolveRobotCollisions();
+    }
+  } else {
     resolveRobotCollisions();
   }
   updateElectricZones(delta);
