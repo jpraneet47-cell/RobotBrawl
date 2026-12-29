@@ -96,3 +96,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Tank:** Advances at 35 units per second and uses a heavy 20-damage melee attack every 1.7 seconds at close range.
 - **Blaster:** Keeps a preferred distance, strafes around the player, and fires aimed projectiles that deal 10 damage every 1.8 seconds.
 - **Collision and damage:** Enemy bodies cannot overlap the player or each other; movement remains clamped to arena bounds. Melee strikes and blaster projectiles reduce player health, while an active shield blocks their damage.
+
+## Phase 11: Collision detection and resolution
+
+- **Laser/enemy collision:** Player laser bolts use swept collision checks against living enemy robots, so a fast bolt cannot skip through a target between frames. The first enemy along the bolt's path takes 25 damage.
+- **Robot collisions:** Player/enemy and enemy/enemy bodies are separated using their collision radii, while combatants remain inside the arena walls.
+- **Arena boundaries:** Player and enemy movement is clamped at the inner wall; projectiles stop at the boundary and are removed.
+- **Single-hit handling:** A projectile is removed after its first robot impact, so one bolt cannot damage multiple enemies or damage the same enemy repeatedly. Enemy projectiles use the same swept collision handling and are consumed on impact.

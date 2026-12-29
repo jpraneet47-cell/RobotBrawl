@@ -308,8 +308,7 @@ function update(delta) {
   updateShockwaveHud();
 
   updateEnemies(delta);
-  resolveEnemySeparation();
-  resolveEnemyCollisions();
+  resolveRobotCollisions();
   updateEnemyAttacks();
 
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
@@ -378,70 +377,102 @@ function moveEnemy(enemy, directionX, directionY, delta) {
   );
 }
 
-function resolveEnemyCollisions() {
-  for (const enemy of enemies) {
-    if (enemy.health <= 0) continue;
+function resolveRobotCollisions() {
+  const activeEnemies = enemies.filter(function (enemy) {
+    return enemy.health > 0;
+  });
 
-    const dx = player.x - enemy.x;
-    const dy = player.y - enemy.y;
-    const minimumDistance = PLAYER_RADIUS + enemy.radius;
-    const distance = Math.hypot(dx, dy);
-    if (distance >= minimumDistance) continue;
+  for (let pass = 0; pass < 48; pass += 1) {
+    let hadCollision = false;
+    for (const enemy of activeEnemies) {
+      hadCollision = separateRobots(
+        player,
+        PLAYER_RADIUS,
+        enemy,
+        enemy.radius
+      ) || hadCollision;
+    }
 
-    const directionX = distance === 0 ? -player.facingX : dx / distance;
-    const directionY = distance === 0 ? -player.facingY : dy / distance;
-    player.x = clamp(
-      enemy.x + directionX * minimumDistance,
-      WALLS.left + PLAYER_RADIUS,
-      WALLS.right - PLAYER_RADIUS
-    );
-    player.y = clamp(
-      enemy.y + directionY * minimumDistance,
-      WALLS.top + PLAYER_RADIUS,
-      WALLS.bottom - PLAYER_RADIUS
-    );
+    for (let firstIndex = 0; firstIndex < activeEnemies.length; firstIndex += 1) {
+      for (
+        let secondIndex = firstIndex + 1;
+        secondIndex < activeEnemies.length;
+        secondIndex += 1
+      ) {
+        const first = activeEnemies[firstIndex];
+        const second = activeEnemies[secondIndex];
+        hadCollision = separateRobots(
+          first,
+          first.radius,
+          second,
+          second.radius
+        ) || hadCollision;
+      }
+    }
+    if (!hadCollision) break;
   }
 }
 
-function resolveEnemySeparation() {
-  for (let firstIndex = 0; firstIndex < enemies.length; firstIndex += 1) {
-    const first = enemies[firstIndex];
-    if (first.health <= 0) continue;
-    for (let secondIndex = firstIndex + 1; secondIndex < enemies.length; secondIndex += 1) {
-      const second = enemies[secondIndex];
-      if (second.health <= 0) continue;
+function separateRobots(first, firstRadius, second, secondRadius) {
+  const dx = second.x - first.x;
+  const dy = second.y - first.y;
+  const distance = Math.hypot(dx, dy);
+  const overlap = firstRadius + secondRadius + 0.01 - distance;
+  if (overlap <= 0) return false;
 
-      const dx = second.x - first.x;
-      const dy = second.y - first.y;
-      const distance = Math.hypot(dx, dy);
-      const minimumDistance = first.radius + second.radius;
-      if (distance >= minimumDistance) continue;
-
-      const directionX = distance === 0 ? 1 : dx / distance;
-      const directionY = distance === 0 ? 0 : dy / distance;
-      const overlap = (minimumDistance - distance) / 2;
-      first.x = clamp(
-        first.x - directionX * overlap,
-        WALLS.left + first.radius,
-        WALLS.right - first.radius
-      );
-      first.y = clamp(
-        first.y - directionY * overlap,
-        WALLS.top + first.radius,
-        WALLS.bottom - first.radius
-      );
-      second.x = clamp(
-        second.x + directionX * overlap,
-        WALLS.left + second.radius,
-        WALLS.right - second.radius
-      );
-      second.y = clamp(
-        second.y + directionY * overlap,
-        WALLS.top + second.radius,
-        WALLS.bottom - second.radius
+  const directionX = distance === 0 ? 1 : dx / distance;
+  const directionY = distance === 0 ? 0 : dy / distance;
+  const firstDisplacement = moveRobot(
+    first,
+    firstRadius,
+    -directionX,
+    -directionY,
+    overlap / 2
+  );
+  const secondDisplacement = moveRobot(
+    second,
+    secondRadius,
+    directionX,
+    directionY,
+    overlap / 2
+  );
+  let remainingOverlap = overlap - firstDisplacement - secondDisplacement;
+  if (remainingOverlap > 0) {
+    remainingOverlap -= moveRobot(
+      first,
+      firstRadius,
+      -directionX,
+      -directionY,
+      remainingOverlap
+    );
+    if (remainingOverlap > 0) {
+      moveRobot(
+        second,
+        secondRadius,
+        directionX,
+        directionY,
+        remainingOverlap
       );
     }
   }
+  return true;
+}
+
+function moveRobot(robot, radius, directionX, directionY, distance) {
+  const startX = robot.x;
+  const startY = robot.y;
+  robot.x = clamp(
+    robot.x + directionX * distance,
+    WALLS.left + radius,
+    WALLS.right - radius
+  );
+  robot.y = clamp(
+    robot.y + directionY * distance,
+    WALLS.top + radius,
+    WALLS.bottom - radius
+  );
+  return (robot.x - startX) * directionX +
+    (robot.y - startY) * directionY;
 }
 
 function updateEnemyAttacks() {
@@ -568,15 +599,28 @@ function fireLaser() {
 function updateProjectiles(delta) {
   for (let index = projectiles.length - 1; index >= 0; index -= 1) {
     const projectile = projectiles[index];
-    projectile.x += projectile.velocityX * delta;
-    projectile.y += projectile.velocityY * delta;
+    const movement = advanceProjectile(projectile, delta);
     projectile.lifetime -= delta;
 
-    const hitEnemy = enemies.find(function (enemy) {
-      return enemy.health > 0 &&
-        Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) <=
-          enemy.radius + 5;
-    });
+    let hitEnemy = null;
+    let firstHitTime = Infinity;
+    for (const enemy of enemies) {
+      if (enemy.health <= 0) continue;
+      const hitTime = segmentCircleHit(
+        movement.startX,
+        movement.startY,
+        movement.endX,
+        movement.endY,
+        enemy.x,
+        enemy.y,
+        enemy.radius + 5
+      );
+      if (hitTime !== null && hitTime < firstHitTime) {
+        hitEnemy = enemy;
+        firstHitTime = hitTime;
+      }
+    }
+
     if (hitEnemy) {
       hitEnemy.health = Math.max(0, hitEnemy.health - LASER_DAMAGE);
       updateEnemyHealth(hitEnemy);
@@ -587,13 +631,9 @@ function updateProjectiles(delta) {
       continue;
     }
 
-    if (
-      projectile.lifetime <= 0 ||
-      projectile.x < WALLS.left ||
-      projectile.x > WALLS.right ||
-      projectile.y < WALLS.top ||
-      projectile.y > WALLS.bottom
-    ) {
+    projectile.x = movement.endX;
+    projectile.y = movement.endY;
+    if (projectile.lifetime <= 0 || movement.hitBoundary) {
       projectiles.splice(index, 1);
     }
   }
@@ -602,29 +642,89 @@ function updateProjectiles(delta) {
 function updateEnemyProjectiles(delta) {
   for (let index = enemyProjectiles.length - 1; index >= 0; index -= 1) {
     const projectile = enemyProjectiles[index];
-    projectile.x += projectile.velocityX * delta;
-    projectile.y += projectile.velocityY * delta;
+    const movement = advanceProjectile(projectile, delta);
     projectile.lifetime -= delta;
 
     if (
-      Math.hypot(projectile.x - player.x, projectile.y - player.y) <=
-      PLAYER_RADIUS + projectile.radius
+      segmentCircleHit(
+        movement.startX,
+        movement.startY,
+        movement.endX,
+        movement.endY,
+        player.x,
+        player.y,
+        PLAYER_RADIUS + projectile.radius
+      ) !== null
     ) {
       applyPlayerDamage(projectile.damage);
       enemyProjectiles.splice(index, 1);
       continue;
     }
 
-    if (
-      projectile.lifetime <= 0 ||
-      projectile.x < WALLS.left ||
-      projectile.x > WALLS.right ||
-      projectile.y < WALLS.top ||
-      projectile.y > WALLS.bottom
-    ) {
+    projectile.x = movement.endX;
+    projectile.y = movement.endY;
+    if (projectile.lifetime <= 0 || movement.hitBoundary) {
       enemyProjectiles.splice(index, 1);
     }
   }
+}
+
+function advanceProjectile(projectile, delta) {
+  const movementX = projectile.velocityX * delta;
+  const movementY = projectile.velocityY * delta;
+  let movementFraction = 1;
+
+  if (movementX < 0 && projectile.x + movementX < WALLS.left) {
+    movementFraction = Math.min(
+      movementFraction,
+      (WALLS.left - projectile.x) / movementX
+    );
+  } else if (movementX > 0 && projectile.x + movementX > WALLS.right) {
+    movementFraction = Math.min(
+      movementFraction,
+      (WALLS.right - projectile.x) / movementX
+    );
+  }
+  if (movementY < 0 && projectile.y + movementY < WALLS.top) {
+    movementFraction = Math.min(
+      movementFraction,
+      (WALLS.top - projectile.y) / movementY
+    );
+  } else if (movementY > 0 && projectile.y + movementY > WALLS.bottom) {
+    movementFraction = Math.min(
+      movementFraction,
+      (WALLS.bottom - projectile.y) / movementY
+    );
+  }
+
+  return {
+    startX: projectile.x,
+    startY: projectile.y,
+    endX: projectile.x + movementX * movementFraction,
+    endY: projectile.y + movementY * movementFraction,
+    hitBoundary: movementFraction < 1
+  };
+}
+
+function segmentCircleHit(startX, startY, endX, endY, circleX, circleY, radius) {
+  const segmentX = endX - startX;
+  const segmentY = endY - startY;
+  const offsetX = startX - circleX;
+  const offsetY = startY - circleY;
+  const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+  const startDistanceSquared = offsetX * offsetX + offsetY * offsetY;
+  const radiusSquared = radius * radius;
+
+  if (startDistanceSquared <= radiusSquared) return 0;
+  if (segmentLengthSquared === 0) return null;
+
+  const projection = offsetX * segmentX + offsetY * segmentY;
+  const discriminant = projection * projection -
+    segmentLengthSquared * (startDistanceSquared - radiusSquared);
+  if (discriminant < 0) return null;
+
+  const hitTime = (-projection - Math.sqrt(discriminant)) / segmentLengthSquared;
+  return hitTime >= 0 && hitTime <= 1 ? hitTime : null;
 }
 
 function updateEnemyHealth(enemy) {
