@@ -39,8 +39,15 @@ This phase establishes the game's premise and high-level design. Controls, speci
 ## Phase 3: Player robot
 
 - **Sprite:** [assets/player-robot.svg](./assets/player-robot.svg) is the cyan PR-01 combat robot, drawn as a scalable vector sprite.
-- **Directional movement:** WASD and arrow keys move the robot in eight directions. It turns toward its travel direction, with a bob and pulsing exhaust while moving. Diagonal movement is normalized to avoid a speed advantage.
+- **Directional movement:** WASD and arrow keys move the robot in four cardinal directions. It turns toward its travel direction, with a bob and pulsing exhaust while moving.
 - **Health:** The robot starts at 100 / 100 hull integrity, shown in the telemetry HUD. Damage is not applied until combat is added in a later phase.
 - **Movement speed:** 220 arena units per second.
 - **Collision:** The robot uses a 26-unit collision radius. Its center is clamped inside the arena's inner wall bounds, so its body cannot pass through the perimeter.
 - **Playable prototype:** Open [index.html](./index.html) in a modern browser to run the movement prototype.
+
+## Phase 4: Basic player movement
+
+- **Controls:** W, A, S, and D move up, left, down, and right. Arrow keys remain available as alternate inputs.
+- **Four-direction movement:** Only one cardinal direction is active at a time. If multiple movement keys are held, the most recently pressed active direction takes priority.
+- **Smooth motion:** Position updates use elapsed frame time, keeping movement consistent across refresh rates; the robot animation follows its direction.
+- **Collision detection:** The player's 26-unit radius is kept within all four inner arena edges, preventing movement through the walls.

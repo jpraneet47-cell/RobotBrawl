@@ -58,18 +58,30 @@ function clamp(value, minimum, maximum) {
 function update(delta) {
   let horizontal = 0;
   let vertical = 0;
+  const activeKey = Array.from(keys).pop();
 
-  if (keys.has("ArrowLeft") || keys.has("a")) horizontal -= 1;
-  if (keys.has("ArrowRight") || keys.has("d")) horizontal += 1;
-  if (keys.has("ArrowUp") || keys.has("w")) vertical -= 1;
-  if (keys.has("ArrowDown") || keys.has("s")) vertical += 1;
+  switch (activeKey) {
+    case "ArrowLeft":
+    case "a":
+      horizontal = -1;
+      break;
+    case "ArrowRight":
+    case "d":
+      horizontal = 1;
+      break;
+    case "ArrowUp":
+    case "w":
+      vertical = -1;
+      break;
+    case "ArrowDown":
+    case "s":
+      vertical = 1;
+      break;
+  }
 
-  player.moving = horizontal !== 0 || vertical !== 0;
+  player.moving = activeKey !== undefined;
   if (!player.moving) return;
 
-  const magnitude = Math.hypot(horizontal, vertical);
-  horizontal /= magnitude;
-  vertical /= magnitude;
   player.angle = Math.atan2(vertical, horizontal);
   player.x = clamp(
     player.x + horizontal * SPEED * delta,
@@ -153,6 +165,7 @@ window.addEventListener("keyup", function (event) {
 
 window.addEventListener("blur", function () {
   keys.clear();
+  status.textContent = "Arena ready — move your robot to calibrate.";
 });
 
 window.addEventListener("resize", resizeCanvas);
