@@ -32,7 +32,7 @@
 
         <div class="arena-frame" id="arena">
           <img class="arena-art" src="assets/arena.svg" alt="" draggable="false">
-          <canvas id="game-canvas" width="960" height="600" aria-label="Move with W, A, S, D or arrow keys. Press Space to fire, Shift to dash, or Q to activate the shield.">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Move with W, A, S, D or arrow keys. Press Space to fire, Shift to dash, Q for shield, or E for a circular shockwave.">
             Your browser does not support the canvas element.
           </canvas>
         </div>
@@ -72,6 +72,12 @@
               <span id="shield-fill"></span>
             </div>
           </div>
+          <div class="shockwave-readout">
+            <span id="shockwave-status">E READY</span>
+            <div class="shockwave-track" id="shockwave-bar" role="progressbar" aria-label="Shockwave cooldown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="shockwave-fill"></span>
+            </div>
+          </div>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">COLLISION MODE</span>
@@ -82,9 +88,9 @@
       <footer class="controls">
         <div>
           <p class="eyebrow">Combat controls</p>
-          <p class="control-copy">Move with WASD, hold Space to fire, tap Shift to dash, and Q to toggle the shield.</p>
+          <p class="control-copy">Move with WASD, Space fires, Shift dashes, Q shields, and E releases a shockwave.</p>
         </div>
-        <div class="key-guide" aria-label="Move with W A S D or arrows; Space fires, Shift dashes, and Q toggles the shield">
+        <div class="key-guide" aria-label="Move with W A S D or arrows; Space fires, Shift dashes, Q shields, and E triggers a shockwave">
           <span class="key-cluster" aria-hidden="true">
             <kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
           </span>
@@ -93,6 +99,7 @@
           <kbd>SPACE</kbd>
           <kbd>SHIFT</kbd>
           <kbd>Q</kbd>
+          <kbd>E</kbd>
         </div>
       </footer>
     </main>

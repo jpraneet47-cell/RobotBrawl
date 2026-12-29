@@ -22,6 +22,9 @@ const dashBar = document.getElementById("dash-bar");
 const shieldStatus = document.getElementById("shield-status");
 const shieldFill = document.getElementById("shield-fill");
 const shieldBar = document.getElementById("shield-bar");
+const shockwaveStatus = document.getElementById("shockwave-status");
+const shockwaveFill = document.getElementById("shockwave-fill");
+const shockwaveBar = document.getElementById("shockwave-bar");
 
 if (!context) {
   throw new Error("Robot Brawl needs a browser with Canvas 2D support.");
@@ -41,6 +44,7 @@ enemySprite.addEventListener("error", function () {
 
 const keys = new Set();
 const projectiles = [];
+const shockwaves = [];
 const player = {
   x: 260,
   y: 300,
@@ -55,7 +59,8 @@ const player = {
   dashCooldown: 0,
   shieldTimer: 0,
   shieldCooldown: 0,
-  contactDamageTimer: 0
+  contactDamageTimer: 0,
+  shockwaveCooldown: 0
 };
 const enemy = {
   x: 700,
@@ -80,6 +85,10 @@ const SHIELD_DURATION = 3;
 const SHIELD_COOLDOWN = 6;
 const CONTACT_DAMAGE = 12;
 const CONTACT_DAMAGE_INTERVAL = 0.75;
+const SHOCKWAVE_DAMAGE = 40;
+const SHOCKWAVE_RANGE = 190;
+const SHOCKWAVE_DURATION = 0.65;
+const SHOCKWAVE_COOLDOWN = 5;
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -161,6 +170,36 @@ function toggleShield() {
   status.textContent = "Energy shield online.";
 }
 
+function triggerShockwave() {
+  if (player.shockwaveCooldown > 0) {
+    status.textContent = "Shockwave recharging.";
+    return;
+  }
+
+  shockwaves.push({
+    x: player.x,
+    y: player.y,
+    elapsed: 0
+  });
+  player.shockwaveCooldown = SHOCKWAVE_COOLDOWN;
+
+  const distanceToEnemy = Math.hypot(
+    enemy.x - player.x,
+    enemy.y - player.y
+  );
+  if (enemy.health > 0 && distanceToEnemy <= SHOCKWAVE_RANGE + enemy.radius) {
+    enemy.health = Math.max(0, enemy.health - SHOCKWAVE_DAMAGE);
+    updateEnemyHealth();
+    status.textContent = enemy.health === 0
+      ? "Shockwave disabled the enemy."
+      : "Shockwave hit — " + enemy.health + " hull remaining.";
+  } else {
+    status.textContent = enemy.health > 0
+      ? "Shockwave missed — enemy out of range."
+      : "Shockwave deployed — no active targets.";
+  }
+}
+
 function update(delta) {
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
@@ -201,12 +240,15 @@ function update(delta) {
   player.dashCooldown = Math.max(0, player.dashCooldown - delta);
   updateDashHud();
   updateShieldTimers(delta);
+  player.shockwaveCooldown = Math.max(0, player.shockwaveCooldown - delta);
+  updateShockwaveHud();
 
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
     fireLaser();
   }
 
   updateProjectiles(delta);
+  updateShockwaves(delta);
 }
 
 function resolveEnemyCollision() {
@@ -279,6 +321,24 @@ function updateShieldHud() {
   }
   shieldFill.style.width = clamp(progress * 100, 0, 100) + "%";
   shieldBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+}
+
+function updateShockwaveHud() {
+  const progress = 1 - player.shockwaveCooldown / SHOCKWAVE_COOLDOWN;
+  shockwaveFill.style.width = clamp(progress * 100, 0, 100) + "%";
+  shockwaveBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+  shockwaveStatus.textContent = player.shockwaveCooldown === 0
+    ? "E READY"
+    : "RECHARGING " + player.shockwaveCooldown.toFixed(1) + "S";
+}
+
+function updateShockwaves(delta) {
+  for (let index = shockwaves.length - 1; index >= 0; index -= 1) {
+    shockwaves[index].elapsed += delta;
+    if (shockwaves[index].elapsed >= SHOCKWAVE_DURATION) {
+      shockwaves.splice(index, 1);
+    }
+  }
 }
 
 function fireLaser() {
@@ -382,6 +442,26 @@ function draw() {
     context.restore();
   }
 
+  for (const shockwave of shockwaves) {
+    const progress = shockwave.elapsed / SHOCKWAVE_DURATION;
+    const radius = SHOCKWAVE_RANGE * progress;
+    context.save();
+    context.globalAlpha = (1 - progress) * 0.85;
+    context.strokeStyle = "#a6faff";
+    context.lineWidth = 3 + (1 - progress) * 5;
+    context.shadowColor = "#4ce4fb";
+    context.shadowBlur = 20;
+    context.beginPath();
+    context.arc(shockwave.x, shockwave.y, radius, 0, Math.PI * 2);
+    context.stroke();
+    context.globalAlpha *= 0.55;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(shockwave.x, shockwave.y, radius * 0.76, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
   if (!playerSprite.complete || playerSprite.naturalWidth === 0) return;
 
   const bob = player.moving ? Math.sin(elapsed * 22) * 2 : Math.sin(elapsed * 3) * 0.6;
@@ -464,6 +544,7 @@ const gameKeys = new Set(movementKeys);
 gameKeys.add("Space");
 gameKeys.add("Shift");
 gameKeys.add("q");
+gameKeys.add("e");
 
 function getInputKey(event) {
   if (event.code === "Space") return "Space";
@@ -481,6 +562,7 @@ window.addEventListener("keydown", function (event) {
   keys.add(key);
   if (key === "Shift" && !event.repeat) startDash();
   if (key === "q" && !event.repeat) toggleShield();
+  if (key === "e" && !event.repeat) triggerShockwave();
 });
 
 window.addEventListener("keyup", function (event) {
@@ -508,5 +590,6 @@ new ResizeObserver(resizeCanvas).observe(arenaFrame);
 updatePlayerHealth();
 updateEnemyHealth();
 updateShieldHud();
+updateShockwaveHud();
 resizeCanvas();
 window.requestAnimationFrame(frame);

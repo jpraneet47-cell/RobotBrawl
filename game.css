@@ -260,7 +260,8 @@ h1 span {
 }
 
 .dash-readout,
-.shield-readout {
+.shield-readout,
+.shockwave-readout {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -268,7 +269,8 @@ h1 span {
 }
 
 .dash-readout > span,
-.shield-readout > span {
+.shield-readout > span,
+.shockwave-readout > span {
   flex: 0 0 auto;
   color: #7ddded;
   font: 500 8px Consolas, monospace;
@@ -276,7 +278,8 @@ h1 span {
 }
 
 .dash-track,
-.shield-track {
+.shield-track,
+.shockwave-track {
   height: 4px;
   flex: 1;
   overflow: hidden;
@@ -284,7 +287,8 @@ h1 span {
 }
 
 .dash-track span,
-.shield-track span {
+.shield-track span,
+.shockwave-track span {
   display: block;
   width: 100%;
   height: 100%;
@@ -299,6 +303,15 @@ h1 span {
 .shield-track span {
   background: linear-gradient(90deg, #54dba5, #b2ffe0);
   box-shadow: 0 0 8px rgb(91 235 173 / 42%);
+}
+
+.shockwave-readout > span {
+  color: #d3a9ff;
+}
+
+.shockwave-track span {
+  background: linear-gradient(90deg, #a873ec, #e1c2ff);
+  box-shadow: 0 0 8px rgb(187 133 246 / 42%);
 }
 
 .telemetry-card strong {

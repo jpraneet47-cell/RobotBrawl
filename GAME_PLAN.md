@@ -74,3 +74,10 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Duration and cooldown:** The shield lasts up to three seconds. Deactivating it starts a six-second cooldown, shown in the ability HUD.
 - **Visual feedback:** A pulsing energy field surrounds the player while protection is active; the HUD distinguishes active time, cooldown, and ready state.
 - **Damage source:** The stationary enemy currently deals 12 contact damage every 0.75 seconds while touching the player. This provides a testable damage source until enemy attack behavior is added in a later phase.
+
+## Phase 8: Circular energy attack
+
+- **Control:** Press E to release a circular energy shockwave centered on the player.
+- **Area and damage:** The pulse reaches 190 arena units; enemy robots within range take 40 damage.
+- **Animation:** A pair of bright expanding rings fade over 0.65 seconds.
+- **Cooldown:** Each activation starts a five-second cooldown, shown in the ability HUD. The cooldown applies even when no enemy is in range.
