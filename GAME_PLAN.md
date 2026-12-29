@@ -66,3 +66,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Burst:** Dash speed is 760 units per second for 0.18 seconds, creating a brief burst to evade attacks.
 - **Cooldown:** Each dash starts a 1.2-second cooldown. The HUD shows recharge progress and when Shift is ready again.
 - **Collision:** The same arena-boundary clamp applies during a dash, preventing the robot from escaping through the walls.
+
+## Phase 7: Protective energy shield
+
+- **Control:** Press Q to activate the shield; press Q again to deactivate it early. It also deactivates automatically when its duration expires.
+- **Protection:** While active, the shield blocks contact damage from the enemy. Enemy contact is separated by the robot collision radii, so the units cannot overlap.
+- **Duration and cooldown:** The shield lasts up to three seconds. Deactivating it starts a six-second cooldown, shown in the ability HUD.
+- **Visual feedback:** A pulsing energy field surrounds the player while protection is active; the HUD distinguishes active time, cooldown, and ready state.
+- **Damage source:** The stationary enemy currently deals 12 contact damage every 0.75 seconds while touching the player. This provides a testable damage source until enemy attack behavior is added in a later phase.

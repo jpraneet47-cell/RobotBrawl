@@ -19,6 +19,9 @@ const enemyHealthBar = document.getElementById("enemy-health-bar");
 const dashStatus = document.getElementById("dash-status");
 const dashFill = document.getElementById("dash-fill");
 const dashBar = document.getElementById("dash-bar");
+const shieldStatus = document.getElementById("shield-status");
+const shieldFill = document.getElementById("shield-fill");
+const shieldBar = document.getElementById("shield-bar");
 
 if (!context) {
   throw new Error("Robot Brawl needs a browser with Canvas 2D support.");
@@ -49,7 +52,10 @@ const player = {
   dashX: 1,
   dashY: 0,
   dashTimer: 0,
-  dashCooldown: 0
+  dashCooldown: 0,
+  shieldTimer: 0,
+  shieldCooldown: 0,
+  contactDamageTimer: 0
 };
 const enemy = {
   x: 700,
@@ -70,6 +76,10 @@ const LASER_LIFETIME = 2;
 const DASH_SPEED = 760;
 const DASH_DURATION = 0.18;
 const DASH_COOLDOWN = 1.2;
+const SHIELD_DURATION = 3;
+const SHIELD_COOLDOWN = 6;
+const CONTACT_DAMAGE = 12;
+const CONTACT_DAMAGE_INTERVAL = 0.75;
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -135,6 +145,22 @@ function startDash() {
   status.textContent = "Dash engaged.";
 }
 
+function toggleShield() {
+  if (player.shieldTimer > 0) {
+    player.shieldTimer = 0;
+    player.shieldCooldown = SHIELD_COOLDOWN;
+    status.textContent = "Shield deactivated — recharging.";
+    return;
+  }
+  if (player.shieldCooldown > 0) {
+    status.textContent = "Shield recharging.";
+    return;
+  }
+
+  player.shieldTimer = SHIELD_DURATION;
+  status.textContent = "Energy shield online.";
+}
+
 function update(delta) {
   const activeKey = getActiveMovementKey();
   const direction = getMovementVector(activeKey);
@@ -162,15 +188,97 @@ function update(delta) {
     );
   }
 
+  const touchingEnemy = resolveEnemyCollision();
+  if (player.contactDamageTimer > 0) {
+    player.contactDamageTimer = Math.max(0, player.contactDamageTimer - delta);
+  }
+  if (touchingEnemy && player.contactDamageTimer === 0) {
+    player.contactDamageTimer = CONTACT_DAMAGE_INTERVAL;
+    applyPlayerDamage(CONTACT_DAMAGE);
+  }
+
   player.dashTimer = Math.max(0, player.dashTimer - delta);
   player.dashCooldown = Math.max(0, player.dashCooldown - delta);
   updateDashHud();
+  updateShieldTimers(delta);
 
   if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
     fireLaser();
   }
 
   updateProjectiles(delta);
+}
+
+function resolveEnemyCollision() {
+  if (enemy.health <= 0) return false;
+
+  const dx = player.x - enemy.x;
+  const dy = player.y - enemy.y;
+  const minimumDistance = PLAYER_RADIUS + enemy.radius;
+  const distance = Math.hypot(dx, dy);
+  if (distance >= minimumDistance) return false;
+
+  const directionX = distance === 0 ? -player.facingX : dx / distance;
+  const directionY = distance === 0 ? -player.facingY : dy / distance;
+  player.x = clamp(
+    enemy.x + directionX * minimumDistance,
+    WALLS.left + PLAYER_RADIUS,
+    WALLS.right - PLAYER_RADIUS
+  );
+  player.y = clamp(
+    enemy.y + directionY * minimumDistance,
+    WALLS.top + PLAYER_RADIUS,
+    WALLS.bottom - PLAYER_RADIUS
+  );
+  return true;
+}
+
+function applyPlayerDamage(amount) {
+  if (player.shieldTimer > 0) {
+    status.textContent = "Energy shield blocked incoming damage.";
+    return;
+  }
+
+  player.health = Math.max(0, player.health - amount);
+  updatePlayerHealth();
+  status.textContent = player.health === 0
+    ? "Player unit disabled."
+    : "Player hit — " + player.health + " hull remaining.";
+}
+
+function updatePlayerHealth() {
+  healthText.textContent = player.health + " / 100";
+  healthFill.style.width = player.health + "%";
+  healthBar.setAttribute("aria-valuenow", String(player.health));
+}
+
+function updateShieldTimers(delta) {
+  if (player.shieldTimer > 0) {
+    player.shieldTimer = Math.max(0, player.shieldTimer - delta);
+    if (player.shieldTimer === 0) {
+      player.shieldCooldown = SHIELD_COOLDOWN;
+      status.textContent = "Energy shield expired — recharging.";
+    }
+  } else if (player.shieldCooldown > 0) {
+    player.shieldCooldown = Math.max(0, player.shieldCooldown - delta);
+  }
+  updateShieldHud();
+}
+
+function updateShieldHud() {
+  let progress;
+  if (player.shieldTimer > 0) {
+    progress = player.shieldTimer / SHIELD_DURATION;
+    shieldStatus.textContent = "ACTIVE " + player.shieldTimer.toFixed(1) + "S";
+  } else if (player.shieldCooldown > 0) {
+    progress = 1 - player.shieldCooldown / SHIELD_COOLDOWN;
+    shieldStatus.textContent = "RECHARGING " + player.shieldCooldown.toFixed(1) + "S";
+  } else {
+    progress = 1;
+    shieldStatus.textContent = "Q READY";
+  }
+  shieldFill.style.width = clamp(progress * 100, 0, 100) + "%";
+  shieldBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
 }
 
 function fireLaser() {
@@ -281,6 +389,20 @@ function draw() {
   context.translate(player.x, player.y + bob);
   context.rotate(player.angle);
 
+  if (player.shieldTimer > 0) {
+    const shieldPulse = 0.2 + (Math.sin(elapsed * 8) + 1) * 0.06;
+    context.globalAlpha = 0.8;
+    context.fillStyle = "rgba(77, 225, 255, " + shieldPulse + ")";
+    context.strokeStyle = "#8ff3ff";
+    context.lineWidth = 2;
+    context.shadowColor = "#48dff5";
+    context.shadowBlur = 18;
+    context.beginPath();
+    context.arc(0, 0, 43, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+  }
+
   if (player.dashTimer > 0) {
     context.globalAlpha = 0.75;
     context.shadowColor = "#45dff6";
@@ -341,6 +463,7 @@ const movementKeys = new Set([
 const gameKeys = new Set(movementKeys);
 gameKeys.add("Space");
 gameKeys.add("Shift");
+gameKeys.add("q");
 
 function getInputKey(event) {
   if (event.code === "Space") return "Space";
@@ -357,29 +480,33 @@ window.addEventListener("keydown", function (event) {
   }
   keys.add(key);
   if (key === "Shift" && !event.repeat) startDash();
+  if (key === "q" && !event.repeat) toggleShield();
 });
 
 window.addEventListener("keyup", function (event) {
   const key = getInputKey(event);
   keys.delete(key);
-  if (keys.size === 0 && enemy.health > 0) {
-    status.textContent = "Arena ready — WASD to move, SPACE to fire.";
+  if (keys.size === 0 && enemy.health > 0 && player.health > 0) {
+    status.textContent = player.shieldTimer > 0
+      ? "Energy shield active."
+      : "Arena ready — WASD to move, SPACE to fire.";
   }
 });
 
 window.addEventListener("blur", function () {
   keys.clear();
-  if (enemy.health > 0) {
-    status.textContent = "Arena ready — WASD to move, SPACE to fire.";
+  if (enemy.health > 0 && player.health > 0) {
+    status.textContent = player.shieldTimer > 0
+      ? "Energy shield active."
+      : "Arena ready — WASD to move, SPACE to fire.";
   }
 });
 
 window.addEventListener("resize", resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(arenaFrame);
 
-healthText.textContent = player.health + " / 100";
-healthFill.style.width = player.health + "%";
-healthBar.setAttribute("aria-valuenow", String(player.health));
+updatePlayerHealth();
 updateEnemyHealth();
+updateShieldHud();
 resizeCanvas();
 window.requestAnimationFrame(frame);

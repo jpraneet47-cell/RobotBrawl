@@ -32,7 +32,7 @@
 
         <div class="arena-frame" id="arena">
           <img class="arena-art" src="assets/arena.svg" alt="" draggable="false">
-          <canvas id="game-canvas" width="960" height="600" aria-label="Move the player with W, A, S, D or arrow keys. Press Space to fire a laser.">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Move with W, A, S, D or arrow keys. Press Space to fire, Shift to dash, or Q to activate the shield.">
             Your browser does not support the canvas element.
           </canvas>
         </div>
@@ -66,6 +66,12 @@
               <span id="dash-fill"></span>
             </div>
           </div>
+          <div class="shield-readout">
+            <span id="shield-status">Q READY</span>
+            <div class="shield-track" id="shield-bar" role="progressbar" aria-label="Energy shield duration and cooldown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="shield-fill"></span>
+            </div>
+          </div>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">COLLISION MODE</span>
@@ -76,9 +82,9 @@
       <footer class="controls">
         <div>
           <p class="eyebrow">Combat controls</p>
-          <p class="control-copy">Move with WASD, hold Space to fire, and tap Shift to dash.</p>
+          <p class="control-copy">Move with WASD, hold Space to fire, tap Shift to dash, and Q to toggle the shield.</p>
         </div>
-        <div class="key-guide" aria-label="Move with W A S D or arrow keys">
+        <div class="key-guide" aria-label="Move with W A S D or arrows; Space fires, Shift dashes, and Q toggles the shield">
           <span class="key-cluster" aria-hidden="true">
             <kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
           </span>
@@ -86,6 +92,7 @@
           <span class="arrow-keys" aria-hidden="true"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
           <kbd>SPACE</kbd>
           <kbd>SHIFT</kbd>
+          <kbd>Q</kbd>
         </div>
       </footer>
     </main>
