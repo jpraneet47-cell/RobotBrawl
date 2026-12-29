@@ -13,6 +13,9 @@ const status = document.getElementById("game-status");
 const healthText = document.getElementById("health-value");
 const healthFill = document.getElementById("health-fill");
 const healthBar = document.querySelector('[role="progressbar"]');
+const enemyHealthText = document.getElementById("enemy-health-value");
+const enemyHealthFill = document.getElementById("enemy-health-fill");
+const enemyHealthBar = document.getElementById("enemy-health-bar");
 
 if (!context) {
   throw new Error("Robot Brawl needs a browser with Canvas 2D support.");
@@ -24,7 +27,14 @@ playerSprite.addEventListener("error", function () {
   status.textContent = "Unable to load the player robot sprite.";
 });
 
+const enemySprite = new Image();
+enemySprite.src = "assets/enemy-robot.svg";
+enemySprite.addEventListener("error", function () {
+  status.textContent = "Unable to load the enemy robot sprite.";
+});
+
 const keys = new Set();
+const projectiles = [];
 const player = {
   x: 260,
   y: 300,
@@ -32,9 +42,22 @@ const player = {
   moving: false,
   health: 100
 };
+const enemy = {
+  x: 700,
+  y: 300,
+  radius: 28,
+  health: 100,
+  maxHealth: 100
+};
 
 let lastFrame = 0;
 let elapsed = 0;
+let lastLaserShot = -Infinity;
+
+const LASER_SPEED = 620;
+const LASER_DAMAGE = 25;
+const LASER_COOLDOWN = 0.35;
+const LASER_LIFETIME = 2;
 
 function resizeCanvas() {
   const bounds = arenaFrame.getBoundingClientRect();
@@ -58,7 +81,9 @@ function clamp(value, minimum, maximum) {
 function update(delta) {
   let horizontal = 0;
   let vertical = 0;
-  const activeKey = Array.from(keys).pop();
+  const activeKey = Array.from(keys).reverse().find(function (key) {
+    return movementKeys.has(key);
+  });
 
   switch (activeKey) {
     case "ArrowLeft":
@@ -80,23 +105,119 @@ function update(delta) {
   }
 
   player.moving = activeKey !== undefined;
-  if (!player.moving) return;
+  if (player.moving) {
+    player.angle = Math.atan2(vertical, horizontal);
+    player.x = clamp(
+      player.x + horizontal * SPEED * delta,
+      WALLS.left + PLAYER_RADIUS,
+      WALLS.right - PLAYER_RADIUS
+    );
+    player.y = clamp(
+      player.y + vertical * SPEED * delta,
+      WALLS.top + PLAYER_RADIUS,
+      WALLS.bottom - PLAYER_RADIUS
+    );
+  }
 
-  player.angle = Math.atan2(vertical, horizontal);
-  player.x = clamp(
-    player.x + horizontal * SPEED * delta,
-    WALLS.left + PLAYER_RADIUS,
-    WALLS.right - PLAYER_RADIUS
-  );
-  player.y = clamp(
-    player.y + vertical * SPEED * delta,
-    WALLS.top + PLAYER_RADIUS,
-    WALLS.bottom - PLAYER_RADIUS
-  );
+  if (keys.has("Space") && elapsed - lastLaserShot >= LASER_COOLDOWN) {
+    fireLaser();
+  }
+
+  updateProjectiles(delta);
+}
+
+function fireLaser() {
+  if (enemy.health <= 0) return;
+
+  const directionX = Math.cos(player.angle);
+  const directionY = Math.sin(player.angle);
+  const startDistance = PLAYER_RADIUS + 8;
+  projectiles.push({
+    x: player.x + directionX * startDistance,
+    y: player.y + directionY * startDistance,
+    angle: player.angle,
+    velocityX: directionX * LASER_SPEED,
+    velocityY: directionY * LASER_SPEED,
+    lifetime: LASER_LIFETIME
+  });
+  lastLaserShot = elapsed;
+  status.textContent = "Laser blast fired.";
+}
+
+function updateProjectiles(delta) {
+  for (let index = projectiles.length - 1; index >= 0; index -= 1) {
+    const projectile = projectiles[index];
+    projectile.x += projectile.velocityX * delta;
+    projectile.y += projectile.velocityY * delta;
+    projectile.lifetime -= delta;
+
+    const distanceToEnemy = Math.hypot(
+      projectile.x - enemy.x,
+      projectile.y - enemy.y
+    );
+    if (
+      enemy.health > 0 &&
+      distanceToEnemy <= enemy.radius + 5
+    ) {
+      enemy.health = Math.max(0, enemy.health - LASER_DAMAGE);
+      updateEnemyHealth();
+      projectiles.splice(index, 1);
+      status.textContent = enemy.health === 0
+        ? "Enemy unit disabled."
+        : "Enemy hit — " + enemy.health + " hull remaining.";
+      continue;
+    }
+
+    if (
+      projectile.lifetime <= 0 ||
+      projectile.x < WALLS.left ||
+      projectile.x > WALLS.right ||
+      projectile.y < WALLS.top ||
+      projectile.y > WALLS.bottom
+    ) {
+      projectiles.splice(index, 1);
+    }
+  }
+}
+
+function updateEnemyHealth() {
+  enemyHealthText.textContent = enemy.health + " / " + enemy.maxHealth;
+  enemyHealthFill.style.width =
+    (enemy.health / enemy.maxHealth) * 100 + "%";
+  enemyHealthBar.setAttribute("aria-valuenow", String(enemy.health));
 }
 
 function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
+  if (enemySprite.complete && enemySprite.naturalWidth > 0) {
+    context.save();
+    context.translate(enemy.x, enemy.y);
+    context.rotate(Math.PI);
+    context.globalAlpha = enemy.health > 0 ? 1 : 0.35;
+    context.drawImage(enemySprite, -32, -32, 64, 64);
+    context.restore();
+
+    if (enemy.health === 0) {
+      context.fillStyle = "#ffb27b";
+      context.font = "700 12px Segoe UI, sans-serif";
+      context.textAlign = "center";
+      context.fillText("DISABLED", enemy.x, enemy.y + 48);
+    }
+  }
+
+  for (const projectile of projectiles) {
+    context.save();
+    context.translate(projectile.x, projectile.y);
+    context.rotate(projectile.angle);
+    context.shadowColor = "#6ef2ff";
+    context.shadowBlur = 12;
+    context.fillStyle = "#e7fdff";
+    context.fillRect(-10, -2.5, 20, 5);
+    context.fillStyle = "#43d8f3";
+    context.fillRect(-10, -1, 20, 2);
+    context.restore();
+  }
+
   if (!playerSprite.complete || playerSprite.naturalWidth === 0) return;
 
   const bob = player.moving ? Math.sin(elapsed * 22) * 2 : Math.sin(elapsed * 3) * 0.6;
@@ -148,24 +269,39 @@ const movementKeys = new Set([
   "s",
   "w"
 ]);
+const gameKeys = new Set(movementKeys);
+gameKeys.add("Space");
+
+function getInputKey(event) {
+  if (event.code === "Space") return "Space";
+  return event.key.length === 1 ? event.key.toLowerCase() : event.key;
+}
 
 window.addEventListener("keydown", function (event) {
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  if (!movementKeys.has(key)) return;
+  const key = getInputKey(event);
+  if (!gameKeys.has(key)) return;
   event.preventDefault();
-  if (keys.size === 0) status.textContent = "Movement systems active.";
+  if (keys.size === 0) {
+    status.textContent = key === "Space"
+      ? "Laser systems active."
+      : "Movement systems active.";
+  }
   keys.add(key);
 });
 
 window.addEventListener("keyup", function (event) {
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const key = getInputKey(event);
   keys.delete(key);
-  if (keys.size === 0) status.textContent = "Arena ready — move your robot to calibrate.";
+  if (keys.size === 0 && enemy.health > 0) {
+    status.textContent = "Arena ready — WASD to move, SPACE to fire.";
+  }
 });
 
 window.addEventListener("blur", function () {
   keys.clear();
-  status.textContent = "Arena ready — move your robot to calibrate.";
+  if (enemy.health > 0) {
+    status.textContent = "Arena ready — WASD to move, SPACE to fire.";
+  }
 });
 
 window.addEventListener("resize", resizeCanvas);
@@ -174,5 +310,6 @@ new ResizeObserver(resizeCanvas).observe(arenaFrame);
 healthText.textContent = player.health + " / 100";
 healthFill.style.width = player.health + "%";
 healthBar.setAttribute("aria-valuenow", String(player.health));
+updateEnemyHealth();
 resizeCanvas();
 window.requestAnimationFrame(frame);

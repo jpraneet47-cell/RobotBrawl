@@ -21,25 +21,25 @@
         <div class="status-chip"><span aria-hidden="true"></span> SYSTEM ONLINE</div>
       </header>
 
-      <section class="combat-panel" aria-label="Robot Brawl player movement arena">
+      <section class="combat-panel" aria-label="Robot Brawl combat arena">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">Training sector</p>
-            <h2>PLAYER CALIBRATION</h2>
+            <h2>COMBAT TRAINING</h2>
           </div>
           <div class="sector-tag">ARENA 01 <span>•</span> SINGLE SCREEN</div>
         </div>
 
         <div class="arena-frame" id="arena">
           <img class="arena-art" src="assets/arena.svg" alt="" draggable="false">
-          <canvas id="game-canvas" width="960" height="600" aria-label="Use W, A, S, D or arrow keys to move the player robot in four directions">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Move the player with W, A, S, D or arrow keys. Press Space to fire a laser.">
             Your browser does not support the canvas element.
           </canvas>
         </div>
 
         <div class="arena-status">
           <span class="status-dot" aria-hidden="true"></span>
-          <p id="game-status" role="status" aria-live="polite">Arena ready — move your robot to calibrate.</p>
+          <p id="game-status" role="status" aria-live="polite">Arena ready — WASD to move, SPACE to fire.</p>
           <span class="coord-readout">PLAYER UNIT <b>PR-01</b></span>
         </div>
       </section>
@@ -49,6 +49,12 @@
           <div class="telemetry-label"><span>HULL INTEGRITY</span><span id="health-value">100 / 100</span></div>
           <div class="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
             <span id="health-fill"></span>
+          </div>
+        </div>
+        <div class="telemetry-card enemy-card">
+          <div class="telemetry-label"><span>ENEMY HULL</span><span id="enemy-health-value">100 / 100</span></div>
+          <div class="health-track" id="enemy-health-bar" role="progressbar" aria-label="Enemy health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="enemy-health-fill"></span>
           </div>
         </div>
         <div class="telemetry-card">
@@ -63,8 +69,8 @@
 
       <footer class="controls">
         <div>
-          <p class="eyebrow">Movement controls</p>
-          <p class="control-copy">Pilot the unit around the arena. It cannot pass through the perimeter walls.</p>
+          <p class="eyebrow">Combat controls</p>
+          <p class="control-copy">Move with WASD. Press Space to fire a laser at the enemy target.</p>
         </div>
         <div class="key-guide" aria-label="Move with W A S D or arrow keys">
           <span class="key-cluster" aria-hidden="true">
@@ -72,6 +78,7 @@
           </span>
           <b>OR</b>
           <span class="arrow-keys" aria-hidden="true"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <kbd>SPACE</kbd>
         </div>
       </footer>
     </main>

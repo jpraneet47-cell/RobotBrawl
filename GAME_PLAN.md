@@ -51,3 +51,11 @@ This phase establishes the game's premise and high-level design. Controls, speci
 - **Four-direction movement:** Only one cardinal direction is active at a time. If multiple movement keys are held, the most recently pressed active direction takes priority.
 - **Smooth motion:** Position updates use elapsed frame time, keeping movement consistent across refresh rates; the robot animation follows its direction.
 - **Collision detection:** The player's 26-unit radius is kept within all four inner arena edges, preventing movement through the walls.
+
+## Phase 5: Laser blast ability
+
+- **Fire control:** Hold Space to fire cyan laser bolts in the robot's current facing direction. The default facing direction points toward the enemy spawn.
+- **Projectiles:** Bolts travel through the arena at 620 units per second, expire after two seconds, and are removed if they reach the perimeter.
+- **Enemy target:** A stationary enemy robot at the right-side spawn is used as the target for this ability phase; enemy movement and AI are left for a later phase.
+- **Collision and damage:** Each bolt checks its distance to the enemy's collision radius. A hit removes the bolt and deals 25 damage from the enemy's 100 health.
+- **Feedback:** The enemy health telemetry updates on every hit; at zero health the target is marked disabled. Space has a 0.35-second firing cooldown.

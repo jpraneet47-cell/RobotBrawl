@@ -245,6 +245,20 @@ h1 span {
   box-shadow: 0 0 10px rgb(76 222 208 / 38%);
 }
 
+.enemy-card .telemetry-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.enemy-card .telemetry-label span:last-child {
+  color: #d7e8f1;
+}
+
+.enemy-card .health-track span {
+  background: linear-gradient(90deg, #e78a52, #ffd08a);
+  box-shadow: 0 0 10px rgb(255 164 93 / 38%);
+}
+
 .telemetry-card strong {
   display: block;
   margin-top: 7px;
